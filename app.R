@@ -458,6 +458,9 @@ Sys.setlocale('LC_ALL','C')
 options(shiny.reactlog = F)
 Sys.setenv(TZ = "UTC")
 bot_pattern <- "HeadlessChrome|PhantomJS|Selenium|puppeteer|Playwright|wkhtmltopdf|HtmlUnit|SlimerJS|Lighthouse|python-requests|python-urllib|Go-http-client|node-fetch|axios|scrapy|curl|wget|crawl|spider|slurp|bot|facebookexternalhit|preview|monitor|uptime"
+sariProcess <- new.env()
+sariProcess$active <- 0
+sariProcess$id <- paste0(Sys.getpid(), "@", Sys.info()[["nodename"]])
 
 # version ####
 version <- "SARI noviembre 2026"
@@ -2531,6 +2534,13 @@ server <- function(input,output,session) {
     }
   }, priority = 3000, once = T)
   
+  # count active processes
+  sariProcess$active <- sariProcess$active + 1
+  session$onSessionEnded(function() {
+    sariProcess$active <- sariProcess$active - 1
+    cat(file = stderr(), mySession, "SESSION end, process", sariProcess$id, "active:", sariProcess$active, "\n")
+  })
+  
   # clients that open the websocket but never run the page JS (raw websocket tools)
   later::later(function() {
     if (is.null(isolate(input$clientUA))) {
@@ -2553,18 +2563,18 @@ server <- function(input,output,session) {
 
   # starting logging the user' session
   mySession <- NULL
-  cat(file = stderr(), "\n", "\n", "START", "\n")
+  # cat(file = stderr(), "\n", "\n", "START", "\n")
+  cat(file = stderr(), "\n", "\n", "START process", sariProcess$id, "active:", sariProcess$active, "\n")
 
   # Catching a refreshed page, but trying to exclude the loading of a new instance
   shinyjs::runjs("
-    var pageAccessedByReload = 'false';
-    var startTime = 0;
-    pageAccessedByReload = window.performance.getEntriesByType('navigation')[0].type.includes('reload');
-    startTime = window.performance.getEntriesByType('navigation')[0].responseStart;
-    if (pageAccessedByReload === true && startTime > 2000) {
-      pageAccessedByReload = 'false';
-    }
-    Shiny.onInputChange('refreshed', pageAccessedByReload);
+    (function() {
+      var nav = window.performance.getEntriesByType('navigation')[0];
+      Shiny.setInputValue('navInfo', {type: nav.type, ttfb: Math.round(nav.responseStart)});
+      // a slow first byte means the app instance was (re)started, so no old session is lingering
+      var refreshed = ['reload', 'back_forward'].includes(nav.type) && nav.responseStart <= 2000;
+      Shiny.setInputValue('refreshed', refreshed);
+    })();
   ")
 
   # Debugging pit stop (from https://www.r-bloggers.com/2019/02/a-little-trick-for-debugging-shiny/?msclkid=3fafd7f3bc9911ec9c1253a868203435)
@@ -2724,18 +2734,6 @@ server <- function(input,output,session) {
         if (!is.null(dev.list())) dev.off()
         shinyjs::show("localDir")
       } else { # remote SARI session
-        shinyjs::delay(100, {
-          if (isTRUE(input$refreshed)) { # we do not like refreshed remote sessions
-            if (verbosity > 0) cat(file = stderr(), mySession, "Page refreshed", "\n")
-            showModal(modalDialog(
-              title = tags$h3("Dear SARI user"),
-              HTML("<div style='padding: 0px 50px'>The SARI webpage has been reloaded.<br><br>If this was due to an error, please consider giving feedback <a href='https://github.com/alvarosantamariagomez/sari' target='_blank'>here</a>.<br><br>Otherwise, if the session is still connected to the server, to start a new analysis, it is <span style='color: red; font-weight: bold;'>strongly recommended</span> to use the RESET button instead (left panel, plot controls section).</div>"),
-              size = "m",
-              easyClose = T,
-              fade = T
-            ))
-          }
-        })
         if (verbosity > 1) cat(file = stderr(), mySession, "Screen size", input$size[1], "x", input$size[2], "\n")
         if (verbosity > 1) cat(file = stderr(), mySession, "Pixel ratio", info$pixelratio, "\n")
         if (verbosity > 1) cat(file = stderr(), mySession, "Touchscreen", input$tactile, "\n")
@@ -8299,6 +8297,22 @@ server <- function(input,output,session) {
       }
     })
   }
+  
+  # Observe browser navigation info ####
+  observeEvent(input$navInfo, {
+    cat(file = stderr(), mySession, "NAV", input$navInfo$type, input$navInfo$ttfb, "ms", "process:", sariProcess$id, "active:", sariProcess$active, "\n")
+  }, once = T, priority = 1000)
+  
+  # Observe refresh ####
+  observeEvent(input$refreshed, {
+    req(isTRUE(input$refreshed), !isTRUE(info$local), !isTRUE(input$isMobile), sariProcess$active > 1)
+    if (verbosity > 0) cat(file = stderr(), mySession, "Page refreshed", "\n")
+    showModal(modalDialog(
+      title = tags$h3("Dear SARI user"),
+      HTML("<div style='padding: 0px 50px'>The SARI webpage has been reloaded.<br><br>If this was due to an error, please consider giving feedback <a href='https://github.com/alvarosantamariagomez/sari' rel='nofollow noopener' target='_blank'>here</a>.<br><br>Otherwise, if the session is still connected to the server, to start a new analysis, it is <span style='color: red; font-weight: bold;'>strongly recommended</span> to use the RESET button instead (left panel, plot controls section).</div>"),
+      size = "m", easyClose = T, fade = T
+    ))
+  }, once = T, priority = 1000)
   
   # Observe screen ####
   observeEvent(c(session$clientData$pixelratio, session$clientData$output_plot1_width, session$clientData$output_plot41_width, session$clientData$output_plot51_width), {
