@@ -8307,20 +8307,19 @@ server <- function(input,output,session) {
     })
   }
   
-  # Observe browser navigation info ####
-  observeEvent(input$navInfo, {
-    cat(file = stderr(), mySession, "NAV", input$navInfo$type, input$navInfo$ttfb, "ms", "process:", sariProcess$id, "active:", sariProcess$active, "\n")
-  }, once = T, priority = 1000)
-  
   # Observe refresh ####
   observeEvent(input$refreshed, {
-    req(isTRUE(input$refreshed), !isTRUE(info$local), !isTRUE(input$isMobile))
-    if (verbosity > 0) cat(file = stderr(), mySession, "Page refreshed", "\n")
-    showModal(modalDialog(
-      title = tags$h3("Dear SARI user"),
-      HTML("<div style='padding: 0px 50px'>The SARI webpage has been reloaded.<br><br>If this was due to an error, please consider giving feedback <a href='https://github.com/alvarosantamariagomez/sari' rel='nofollow noopener' target='_blank'>here</a>.<br><br>Otherwise, if the session is still connected to the server, to start a new analysis, it is <span style='color: red; font-weight: bold;'>strongly recommended</span> to use the RESET button instead (left panel, plot controls section).</div>"),
-      size = "m", easyClose = T, fade = T
-    ))
+    if (isTRUE(input$refreshed) && !isTRUE(info$local) && !isTRUE(input$isMobile)) {
+      if (verbosity > 0) cat(file = stderr(), mySession, "NAV", input$navInfo$type, input$navInfo$ttfb, "ms", "process:", sariProcess$id, "active:", sariProcess$active, "YES\n")
+      if (verbosity > 0) cat(file = stderr(), mySession, "Page refreshed", "\n")
+      showModal(modalDialog(
+        title = tags$h3("Dear SARI user"),
+        HTML("<div style='padding: 0px 50px'>The SARI webpage has been reloaded.<br><br>If this was due to an error, please consider giving feedback <a href='https://github.com/alvarosantamariagomez/sari' rel='nofollow noopener' target='_blank'>here</a>.<br><br>Otherwise, if the session is still connected to the server, to start a new analysis, it is <span style='color: red; font-weight: bold;'>strongly recommended</span> to use the RESET button instead (left panel, plot controls section).</div>"),
+        size = "m", easyClose = T, fade = T
+      ))
+    } else {
+      if (verbosity > 0) cat(file = stderr(), mySession, "NAV", input$navInfo$type, input$navInfo$ttfb, "ms", "process:", sariProcess$id, "active:", sariProcess$active, "NON\n")
+    }
   }, once = T, priority = 1000)
   
   # Observe screen ####
