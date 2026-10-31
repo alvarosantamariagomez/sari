@@ -2552,7 +2552,11 @@ server <- function(input,output,session) {
   # GitHub & local version
   sid <- NULL
   makeActiveBinding("mySession", function(v) {
-    if (missing(v)) paste(sid, format(Sys.time(), "%H:%M:%OS3")) else sid <<- v
+    if (missing(v)) {
+      if (is.null(sid)) format(Sys.time(), "%H:%M:%OS3") else sid
+    } else {
+      sid <<- v
+    }
   }, environment())
 
   # disabling clicking on the SARI name
@@ -2563,8 +2567,12 @@ server <- function(input,output,session) {
 
   # starting logging the user' session
   mySession <- NULL
+  host <- sub(":[0-9]+$", "", if (is.null(session$request$HTTP_HOST)) "" else session$request$HTTP_HOST)
+  if (Sys.getenv('SHINY_PORT') != "" && host != "127.0.0.1") {
+    mySession <- as.integer(runif(n = 1, min = 1, max = 999999)) # setting anonymous user' session id
+  }
   # cat(file = stderr(), "\n", "\n", "START", "\n")
-  cat(file = stderr(), "\n", "\n", "START process", sariProcess$id, "active:", sariProcess$active, "\n")
+  cat(file = stderr(), "\n", "\n", mySession, "START process", sariProcess$id, "active:", sariProcess$active, "\n")
 
   # Catching a refreshed page, but trying to exclude the loading of a new instance
   shinyjs::runjs("
@@ -2733,6 +2741,7 @@ server <- function(input,output,session) {
         load_data(0)
         if (!is.null(dev.list())) dev.off()
         shinyjs::show("localDir")
+        mySession <<- NULL
       } else { # remote SARI session
         if (verbosity > 1) cat(file = stderr(), mySession, "Screen size", input$size[1], "x", input$size[2], "\n")
         if (verbosity > 1) cat(file = stderr(), mySession, "Pixel ratio", info$pixelratio, "\n")
