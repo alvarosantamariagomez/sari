@@ -461,6 +461,7 @@ bot_pattern <- "HeadlessChrome|PhantomJS|Selenium|puppeteer|Playwright|wkhtmltop
 sariProcess <- new.env()
 sariProcess$active <- 0
 sariProcess$id <- paste0(Sys.getpid(), "@", Sys.info()[["nodename"]])
+sariProcess$lastEnd <- -Inf
 
 # version ####
 version <- "SARI noviembre 2026"
@@ -2536,8 +2537,12 @@ server <- function(input,output,session) {
   
   # count active processes
   sariProcess$active <- sariProcess$active + 1
+  activeAtStart <- sariProcess$active
+  secondsSinceEnd <- as.numeric(Sys.time()) - sariProcess$lastEnd
+  oldSessionNearby <- activeAtStart > 1 || secondsSinceEnd < 30
   session$onSessionEnded(function() {
     sariProcess$active <- sariProcess$active - 1
+    sariProcess$lastEnd <- as.numeric(Sys.time())
     cat(file = stderr(), mySession, "SESSION end, process", sariProcess$id, "active:", sariProcess$active, "\n")
   })
   
@@ -8309,12 +8314,12 @@ server <- function(input,output,session) {
   
   # Observe browser navigation info ####
   observeEvent(input$navInfo, {
-    cat(file = stderr(), mySession, "NAV", input$navInfo$type, input$navInfo$ttfb, "ms", "process:", sariProcess$id, "active:", sariProcess$active, "\n")
+    cat(file = stderr(), mySession, "NAV", input$navInfo$type, input$navInfo$ttfb, "ms", "process:", sariProcess$id, "active:", activeAtStart, "lastSince:", secondsSinceEnd, "\n")
   }, once = T, priority = 1000)
   
   # Observe refresh ####
   observeEvent(input$refreshed, {
-    req(isTRUE(input$refreshed), !isTRUE(info$local), !isTRUE(input$isMobile), sariProcess$active > 1)
+    req(isTRUE(input$refreshed), !isTRUE(info$local), !isTRUE(input$isMobile), oldSessionNearby)
     if (verbosity > 0) cat(file = stderr(), mySession, "Page refreshed", "\n")
     showModal(modalDialog(
       title = tags$h3("Dear SARI user"),
