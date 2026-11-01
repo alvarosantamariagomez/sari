@@ -513,6 +513,26 @@ ui <- fluidPage(theme = shinytheme("spacelab"),
                       Shiny.setInputValue('clientUA', navigator.userAgent);
                    });"
                 ),
+                
+                # catching server errors
+                tags$script(HTML("
+                    (function() {
+                        var busy = false;
+                        var leaving = false;
+                        $(document).on('shiny:busy', function() { busy = true; });
+                        $(document).on('shiny:idle', function() { busy = false; });
+                        window.addEventListener('beforeunload', function() { leaving = true; console.log('leaving is: ' + leaving); });
+                        $(document).on('shiny:disconnected', function() {
+                            if (busy && !leaving && !document.getElementById('crash_msg')) {
+                                $('body').prepend(
+                                    '<div id=\"crash_msg\" style=\"position: fixed; bottom: 0px; left: 0px; word-break: break-word; color: #fb9c4d; background-color: #446e9b; font-size: large; font-weight: bold; border: 3px solid #333333; border-radius: 3px; opacity: 1; padding: 10px 2rem 10px 10px; margin: 5px; width: 400px; max-width: 100%; z-index: 99999;\">' +
+                                    'Oops! It seems that the server connection was lost unexpectedly.<br>To help me improve SARI, please provide feedback <a href=\"https://github.com/alvarosantamariagomez/sari\" rel=\"nofollow noopener\" target=\"_blank\">here</a>.' +
+                                    '</div>'
+                                );
+                            }
+                        });
+                    })();
+                ")),
 
                 # HTTP meta and style header tags
                 tags$style(css),
