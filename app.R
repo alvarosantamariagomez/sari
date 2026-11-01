@@ -2591,8 +2591,7 @@ server <- function(input,output,session) {
   if (Sys.getenv('SHINY_PORT') != "" && host != "127.0.0.1") {
     mySession <- as.integer(runif(n = 1, min = 1, max = 999999)) # setting anonymous user' session id
   }
-  # cat(file = stderr(), "\n", "\n", "START", "\n")
-  cat(file = stderr(), "\n", "\n", mySession, "START process", sariProcess$id, "active:", sariProcess$active, "\n")
+  cat(file = stderr(), "\n", "\n", mySession, "START\n")
 
   # Catching a refreshed page, but trying to exclude the loading of a new instance
   shinyjs::runjs("
