@@ -12478,14 +12478,14 @@ server <- function(input,output,session) {
       }
     }
     # estimating MLE duration
-    if (isTruthy(input$mle) && !isTruthy(info$local)) {
+    if (isTruthy(input$mle)) {
       info$timeMLE <- 0
       if (isTruthy(info$points) && info$points > 0) {
         if (input$white) {
           if (input$flicker) {
             if (input$randomw) { # WH + FN + RW
               if (isTruthy(input$noise_unc)) {
-                info$timeMLE <- ceiling(1.3059e-06*info$points^2.2136)
+                info$timeMLE <- ceiling(1.2281e-12*info$points^3.7651)
               } else {
                 info$timeMLE <- ceiling(1.6310e-14*info$points^4.1907)
               }
@@ -12496,7 +12496,7 @@ server <- function(input,output,session) {
             info$timeMLE <- ceiling(7.8248e-10*info$points^2.9513)
           } else if (input$powerl) { # WH + PL
             if (isTruthy(input$noise_unc)) {
-              info$timeMLE <- ceiling(3.0122e-10*info$points^2.7160)
+              info$timeMLE <- ceiling(1.8073e-08*7986^2.7160)
             } else {
               info$timeMLE <- ceiling(3.5454e-08*info$points^2.5867)
             }
@@ -12517,7 +12517,7 @@ server <- function(input,output,session) {
           info$timeMLE <- ceiling(6.6381e-10*info$points^2.7823)
         } else if (input$powerl) { # PL
           if (isTruthy(input$noise_unc)) {
-            info$timeMLE <- ceiling(9.7766e-11*info$points^2.8151)
+            info$timeMLE <- ceiling(1.3059e-06*info$points^2.2136)
           } else {
             info$timeMLE <- ceiling(9.9427e-06*info$points^1.9466)
           }
@@ -12530,13 +12530,16 @@ server <- function(input,output,session) {
         }
       }
       if (info$timeMLE > 0) {
-        if (info$timeMLE < 60) {
-          showNotification(paste0("The noise model fit may take about ", ceiling(info$timeMLE), " sec"), action = NULL, duration = 10, closeButton = T, id = "timeWillTake", type = "warning", session = getDefaultReactiveDomain())
-        } else {
-          showNotification(paste0("The noise model fit may take about ", ceiling(info$timeMLE/60), " min"), action = NULL, duration = 10, closeButton = T, id = "timeWillTake", type = "warning", session = getDefaultReactiveDomain())
-        }
-        if (info$timeMLE > 14*60 && !isTruthy(info$local)) {
-          showNotification(HTML("The noise model analysis will likely not finish before the server closes the session for lack of user activity.<br>Consider averaging the series for a faster analysis."), action = NULL, duration = 10, closeButton = T, id = "too_long", type = "error", session = getDefaultReactiveDomain())
+        if (verbosity > 0) cat(file = stderr(), mySession, "The noise model fit may take about", ceiling(info$timeMLE), "sec\n")
+        if (!isTruthy(info$local)) {
+          if (info$timeMLE < 60) {
+            showNotification(paste0("The noise model fit may take about ", ceiling(info$timeMLE), " sec"), action = NULL, duration = 10, closeButton = T, id = "timeWillTake", type = "warning", session = getDefaultReactiveDomain())
+          } else {
+            showNotification(paste0("The noise model fit may take about ", ceiling(info$timeMLE/60), " min"), action = NULL, duration = 10, closeButton = T, id = "timeWillTake", type = "warning", session = getDefaultReactiveDomain())
+          }
+          if (info$timeMLE > 14*60 && !isTruthy(info$local)) {
+            showNotification(HTML("The noise model analysis will likely not finish before the server closes the session for lack of user activity.<br>Consider averaging the series for a faster analysis."), action = NULL, duration = 10, closeButton = T, id = "too_long", type = "error", session = getDefaultReactiveDomain())
+          }
         }
       }
     }
