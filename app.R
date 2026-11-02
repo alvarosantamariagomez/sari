@@ -218,21 +218,11 @@ Shiny.addCustomMessageHandler('custom', function(txt) {
   var target = $('#custom').parent().parent().parent().find('input[type=text]');
   target.val(txt);
 }); "
-update_step <- "
-Shiny.addCustomMessageHandler('step', function(txt) {
-  var target = $('#step').parent().parent().parent().find('input[type=text]');
-  target.val(txt);
-}); "
-update_step2 <- "
-Shiny.addCustomMessageHandler('step2', function(txt) {
-  var target = $('#step2').parent().parent().parent().find('input[type=text]');
-  target.val(txt);
-}); "
-update_trendRef <- "
-Shiny.addCustomMessageHandler('trendRef', function(txt) {
-  var target = $('#trendRef').parent().parent().parent().find('input[type=text]');
-  target.val(txt);
-}); "
+update_textSilent <- "
+Shiny.addCustomMessageHandler('setTextSilent', function(m) {
+  var el = document.getElementById(m.id);
+  el.value = m.value;
+});"
 
 # Hide loading page splash, from https://stackoverflow.com/questions/35599470/shiny-dashboard-display-a-dedicated-loading-page-until-initial-loading-of
 load_data <- function(seconds) {
@@ -628,9 +618,7 @@ ui <- fluidPage(theme = shinytheme("spacelab"),
                   tags$script(HTML(update_sitelog)),
                   tags$script(HTML(update_soln)),
                   tags$script(HTML(update_custom)),
-                  tags$script(HTML(update_step)),
-                  tags$script(HTML(update_step2)),
-                  tags$script(HTML(update_trendRef)),
+                  tags$script(HTML(update_textSilent)),
                   
                   # catch mouse down/up on the periodogram plot
                   tags$script(HTML("
@@ -9403,12 +9391,12 @@ server <- function(input,output,session) {
     }
     if (isTruthy(info$step)) {
       decimals <- decimalplaces(x1,0)
-      session$sendCustomMessage("step", sprintf("%.*f",decimals, info$step * scale))
+      session$sendCustomMessage("setTextSilent", list(id = "step", value = sprintf("%.*f",decimals, info$step * scale)))
       info$step <- info$step * scale
     }
     if (isTruthy(inputs$step2)) {
       decimals <- decimalplaces(x2,0)
-      session$sendCustomMessage("step2", sprintf("%.*f",decimals, info$step2 * scale))
+      session$sendCustomMessage("setTextSilent", list(id = "step2", value = sprintf("%.*f",decimals, info$step2 * scale)))
       info$step2 <- info$step2 * scale
     }
     if (isTruthy(inputs$trendRef)) {
@@ -12616,6 +12604,7 @@ server <- function(input,output,session) {
     draconiticPeriod <- 350.9
     text_in_default <- paste0(draconiticPeriod, "dx4")
     text_in_generic <- paste0(draconiticPeriod, "dx")
+    draconitic4harmonics <- c("350.9d", "175.45d", "116.966666666667d", "87.725d")
     text_out <- NULL
     if (grepl(text_in_generic, input$period, perl = F, fixed = T)) {
       if (input$GPSdrac) {
@@ -12640,7 +12629,7 @@ server <- function(input,output,session) {
           text_out <- text_in_default
         }
       } else {
-        # do nothing
+        text_out <- paste(trans$periods[!trans$periods %in% draconitic4harmonics], sep = ", ")
       }
     }
     if (!is.null(text_out)) {
@@ -12654,6 +12643,7 @@ server <- function(input,output,session) {
     draconiticPeriod <- 355.7
     text_in_default <- paste0(draconiticPeriod, "dx4")
     text_in_generic <- paste0(draconiticPeriod, "dx")
+    draconitic4harmonics <- c("355.7d", "177.85d", "118.566666666667d", "88.925d")
     text_out <- NULL
     if (grepl(text_in_generic, input$period, perl = F, fixed = T)) {
       if (input$GALdrac) {
@@ -12678,7 +12668,7 @@ server <- function(input,output,session) {
           text_out <- text_in_default
         }
       } else {
-        # do nothing
+        text_out <- paste(trans$periods[!trans$periods %in% draconitic4harmonics], sep = ", ")
       }
     }
     if (!is.null(text_out)) {
@@ -12692,6 +12682,7 @@ server <- function(input,output,session) {
     draconiticPeriod <- 353.1
     text_in_default <- paste0(draconiticPeriod, "dx4")
     text_in_generic <- paste0(draconiticPeriod, "dx")
+    draconitic4harmonics <- c("353.1d", "176.55d", "117.7d", "88.275d")
     text_out <- NULL
     if (grepl(text_in_generic, input$period, perl = F, fixed = T)) {
       if (input$BDSdrac) {
@@ -12716,7 +12707,7 @@ server <- function(input,output,session) {
           text_out <- text_in_default
         }
       } else {
-        # do nothing
+        text_out <- paste(trans$periods[!trans$periods %in% draconitic4harmonics], sep = ", ")
       }
     }
     if (!is.null(text_out)) {
@@ -12730,6 +12721,7 @@ server <- function(input,output,session) {
     draconiticPeriod <- 353.0
     text_in_default <- paste0(draconiticPeriod, "dx4")
     text_in_generic <- paste0(draconiticPeriod, "dx")
+    draconitic4harmonics <- c("353d", "176.5d", "117.666666666667d", "88.25d")
     text_out <- NULL
     if (grepl(text_in_generic, input$period, perl = F, fixed = T)) {
       if (input$GLOdrac) {
@@ -12754,7 +12746,7 @@ server <- function(input,output,session) {
           text_out <- text_in_default
         }
       } else {
-        # do nothing
+        text_out <- paste(trans$periods[!trans$periods %in% draconitic4harmonics], sep = ", ")
       }
     }
     if (!is.null(text_out)) {
@@ -14589,6 +14581,9 @@ server <- function(input,output,session) {
                   processNoise <- c(processNoise, 0)
                   processNoise <- c(processNoise, 0)
                 }
+              }
+              if (grepl("x",inputs$period)) {
+                session$sendCustomMessage("setTextSilent", list(id = "period", value = paste(trans$periods, collapse = ", ")))
               }
             } else {
               if (isTruthy(f)) {
