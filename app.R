@@ -3422,14 +3422,14 @@ server <- function(input,output,session) {
       trans$y2 <- as.numeric(table2$y1) * inputs$scaleFactor
       trans$sy2 <- as.numeric(table2$sy1) * inputs$scaleFactor
       status <- table1$status1
-      if (isTruthy(trans$plate) && input$eulerType == 2 && info$db1 != "merged") {
+      if (isTruthy(trans$plate) && input$eulerType == 2) {
         if (input$format == 4) {
           trans$y0 <- trans$y0 - trans$plate[as.numeric(input$neu1D)]*(trans$x0 - median(trans$x0[table1$status1], na.rm = T)) - median(trans$y0, na.rm = T)
         } else {
           trans$y0 <- trans$y0 - trans$plate[1]*(trans$x0 - median(trans$x0[table1$status1], na.rm = T)) - median(trans$y0, na.rm = T)
         }
       }
-      if (input$format == 4 && isTruthy(trans$gia) && input$giaType == 2 && info$db1 != "merged") {
+      if (input$format == 4 && isTruthy(trans$gia) && input$giaType == 2) {
         trans$y0 <- trans$y0 - trans$gia[3]*(trans$x0 - median(trans$x0[table1$status1], na.rm = T)) - median(trans$y0, na.rm = T)
       }
       if (isTruthy(trans$plate2) && input$eulerType == 2) {
@@ -3448,7 +3448,7 @@ server <- function(input,output,session) {
       trans$y2 <- as.numeric(table2$y2) * inputs$scaleFactor
       trans$sy2 <- as.numeric(table2$sy2) * inputs$scaleFactor
       status <- table1$status2
-      if (isTruthy(trans$plate) && input$eulerType == 2 && info$db1 != "merged") {
+      if (isTruthy(trans$plate) && input$eulerType == 2) {
         trans$y0 <- trans$y0 - trans$plate[2]*(trans$x0 - median(trans$x0[table1$status2], na.rm = T)) - median(trans$y0, na.rm = T)
       }
       if (isTruthy(trans$plate2) && input$eulerType == 2) {
@@ -3460,7 +3460,7 @@ server <- function(input,output,session) {
       trans$y2 <- as.numeric(table2$y3) * inputs$scaleFactor
       trans$sy2 <- as.numeric(table2$sy3) * inputs$scaleFactor
       status <- table1$status3
-      if (isTruthy(trans$gia) && input$giaType == 2 && info$db1 != "merged") {
+      if (isTruthy(trans$gia) && input$giaType == 2) {
         trans$y0 <- trans$y0 - trans$gia[3]*(trans$x0 - median(trans$x0[table1$status1], na.rm = T)) - median(trans$y0, na.rm = T)
       }
       if (isTruthy(trans$gia2) && input$giaType == 2) {
@@ -7741,7 +7741,7 @@ server <- function(input,output,session) {
               updateSelectInput(session, inputId = "giaModel", selected = "")
               disable("giaType")
             } else {
-              if (!is.na(inputs$giaTrend) && input$optionSecondary < 2 && info$db1 != "merged") {
+              if (!is.na(inputs$giaTrend)) {
                 enable("giaType")
               } else {
                 disable("giaType")
@@ -7755,8 +7755,7 @@ server <- function(input,output,session) {
               disable("neuenu")
               if ((((isTruthy(inputs$station_x) && isTruthy(inputs$station_y) && isTruthy(inputs$station_z)) || (isTruthy(inputs$station_lat) && isTruthy(inputs$station_lon))) ||
                    ((isTruthy(inputs$station_x2) && isTruthy(inputs$station_y2) && isTruthy(inputs$station_z2)) || (isTruthy(inputs$station_lat2) && isTruthy(inputs$station_lon2)))) &&
-                  ((isTruthy(inputs$pole_x) && isTruthy(inputs$pole_y) && isTruthy(inputs$pole_z)) || (isTruthy(inputs$pole_lat) && isTruthy(inputs$pole_lon) && isTruthy(inputs$pole_rot))) &&
-                  (input$optionSecondary < 2 && info$db1 != "merged")) {
+                  ((isTruthy(inputs$pole_x) && isTruthy(inputs$pole_y) && isTruthy(inputs$pole_z)) || (isTruthy(inputs$pole_lat) && isTruthy(inputs$pole_lon) && isTruthy(inputs$pole_rot))) ) {
                 enable("eulerType")
               } else {
                 disable("eulerType")
@@ -9171,6 +9170,10 @@ server <- function(input,output,session) {
     }
   }, priority = 200)
   observeEvent(input$eulerType, {
+    if (input$eulerType == 0 && info$last_eulerType > 0 && !is.null(info$plateStash)) {
+      trans$plate <- info$plateStash
+      info$plateStash <- NULL
+    }
     req(db1[[info$db1]])
     if (input$eulerType == 2 || info$last_eulerType == 2) {
       db1[[info$db1]]$mod1 <- db1[[info$db1]]$mod2 <- NULL
@@ -9315,6 +9318,10 @@ server <- function(input,output,session) {
     }
   })
   observeEvent(input$giaType, {
+    if (input$giaType == 0 && info$last_giaType > 0 && !is.null(info$giaStash)) {
+      trans$gia <- info$giaStash
+      info$giaStash <- NULL
+    }
     req(db1[[info$db1]], input$gia)
     if (input$giaType == 2 || info$last_giaType == 2) {
       db1[[info$db1]]$mod3 <- NULL
@@ -10246,9 +10253,13 @@ server <- function(input,output,session) {
       }
       table1 <- db1[[type1]]
       table2 <- db2[[info$db2]]
+      # if the plate and/or gia was removed from both series, compute the merging also without the plate and/or gia, and then deactivate the plate and/or gia on exit
       if (input$format < 4 && isTruthy(trans$plate) && input$eulerType == 2 && length(trans$plate) == 3 && all(is.numeric(trans$plate))) {
         table1$y1 <- table1$y1 - trans$plate[1]*(table1[[paste0("x",input$tunits)]] - median(table1[[paste0("x",input$tunits)]][table1$status1], na.rm = T)) - median(table1$y1, na.rm = T)
         table1$y2 <- table1$y2 - trans$plate[2]*(table1[[paste0("x",input$tunits)]] - median(table1[[paste0("x",input$tunits)]][table1$status2], na.rm = T)) - median(table1$y2, na.rm = T)
+        info$plateStash <- trans$plate
+        trans$plate <- NULL
+        updateRadioButtons(session, inputId = "eulerType", selected = 0)
       }
       if (isTruthy(trans$gia) && input$giaType == 2 && all(is.numeric(trans$gia))) {
         if (input$format == 4) {
@@ -10256,6 +10267,9 @@ server <- function(input,output,session) {
         } else {
           table1$y3 <- table1$y3 - trans$gia[3]*(table1[[paste0("x",input$tunits)]] - median(table1[[paste0("x",input$tunits)]][table1$status3], na.rm = T)) - median(table1$y3, na.rm = T)
         }
+        info$giaStash <- trans$gia
+        trans$gia <- NULL
+        updateRadioButtons(session, inputId = "giaType", selected = 0)
       }
       if (isTruthy(input$ne)) {
         table2y_tmp <- table2$y2
@@ -10889,7 +10903,7 @@ server <- function(input,output,session) {
         x <- db1[[info$db1]]$x3
         x2 <- db2[[info$db2]]$x3
       }
-      if (isTruthy(trans$plate) && input$eulerType == 2 && isTruthy(inputs$station_x) && isTruthy(inputs$station_y) && isTruthy(inputs$station_z) && info$db1 != "merged") {
+      if (isTruthy(trans$plate) && input$eulerType == 2 && isTruthy(inputs$station_x) && isTruthy(inputs$station_y) && isTruthy(inputs$station_z)) {
         y1 <- db1[[info$db1]]$y1 - trans$plate[1]*(x - median(x, na.rm = T)) - median(db1[[info$db1]]$y1, na.rm = T)
         y2 <- db1[[info$db1]]$y2 - trans$plate[2]*(x - median(x, na.rm = T)) - median(db1[[info$db1]]$y2, na.rm = T)
         y3 <- db1[[info$db1]]$y3
@@ -10898,7 +10912,7 @@ server <- function(input,output,session) {
         y2 <- db1[[info$db1]]$y2
         y3 <- db1[[info$db1]]$y3
       }
-      if (isTruthy(trans$gia) && input$giaType == 2 && info$db1 != "merged") {
+      if (isTruthy(trans$gia) && input$giaType == 2) {
         y3 <- y3 - trans$gia[3]*(x - median(x, na.rm = T)) - median(y3, na.rm = T)
       }
       if (isTruthy(trans$plate2) && input$eulerType == 2 && isTruthy(inputs$station_x2) && isTruthy(inputs$station_y2) && isTruthy(inputs$station_z2)) {
@@ -11371,21 +11385,21 @@ server <- function(input,output,session) {
         brush1 <- input$plot41_brush
         x <- db1[[info$db1]][[paste0("x",input$tunits)]][!is.na(db1[[info$db1]]$y1)]
         y <- db1[[info$db1]]$y1[!is.na(db1[[info$db1]]$y1)]
-        if (isTruthy(trans$plate) && input$eulerType == 2 && isTruthy(inputs$station_x) && isTruthy(inputs$station_y) && isTruthy(inputs$station_z) && info$db1 != "merged") {
+        if (isTruthy(trans$plate) && input$eulerType == 2 && isTruthy(inputs$station_x) && isTruthy(inputs$station_y) && isTruthy(inputs$station_z)) {
           y <- y - trans$plate[1]*(x - median(x, na.rm = T)) - median(y, na.rm = T)
         }
       } else if (isTruthy(input$plot42_brush)) {
         brush1 <- input$plot42_brush
         x <- db1[[info$db1]][[paste0("x",input$tunits)]][!is.na(db1[[info$db1]]$y2)]
         y <- db1[[info$db1]]$y2[!is.na(db1[[info$db1]]$y2)]
-        if (isTruthy(trans$plate) && input$eulerType == 2 && isTruthy(inputs$station_x) && isTruthy(inputs$station_y) && isTruthy(inputs$station_z) && info$db1 != "merged") {
+        if (isTruthy(trans$plate) && input$eulerType == 2 && isTruthy(inputs$station_x) && isTruthy(inputs$station_y) && isTruthy(inputs$station_z)) {
           y <- y - trans$plate[2]*(x - median(x, na.rm = T)) - median(y, na.rm = T)
         }
       } else if (isTruthy(input$plot43_brush)) {
         brush1 <- input$plot43_brush
         x <- db1[[info$db1]][[paste0("x",input$tunits)]][!is.na(db1[[info$db1]]$y3)]
         y <- db1[[info$db1]]$y3[!is.na(db1[[info$db1]]$y3)]
-        if (isTruthy(trans$gia) && input$giaType == 2 && info$db1 != "merged") {
+        if (isTruthy(trans$gia) && input$giaType == 2) {
           y <- y - trans$gia[3]*(x - median(x, na.rm = T)) - median(y, na.rm = T)
         }
       }
@@ -12292,6 +12306,8 @@ server <- function(input,output,session) {
     trans$spectra_old <- NULL
     trans$plate <- NULL
     trans$gia <- NULL
+    info$plateStash <- NULL
+    info$giaStash <- NULL
     info$points <- NULL
     info$log <- NULL
     info$length <- NULL
@@ -15435,12 +15451,12 @@ server <- function(input,output,session) {
       ye <- db1[[info$db1]][[paste0("y",component)]][db1[[info$db1]][[paste0("status",component)]] %in% F]
       centerx <- median(db1[[info$db1]][[paste0("x",input$tunits)]][db1[[info$db1]][[paste0("status",component)]]], na.rm = T)
       centery <- median(db1[[info$db1]][[paste0("y",component)]], na.rm = T)
-      if (component < 3 && isTruthy(trans$plate) && input$eulerType == 2 && isTruthy(allCoordinates()[c(7,8,9)]) && info$db1 != "merged") {
+      if (component < 3 && isTruthy(trans$plate) && input$eulerType == 2 && isTruthy(allCoordinates()[c(7,8,9)])) {
         y0 <- y0 - trans$plate[component]*(x0 - centerx) - centery
         y1 <- y1 - trans$plate[component]*(x1 - centerx) - centery
         ye <- ye - trans$plate[component]*(xe - centerx) - centery
       }
-      if (component > 2 && isTruthy(trans$gia) && input$giaType == 2 && info$db1 != "merged") {
+      if (component > 2 && isTruthy(trans$gia) && input$giaType == 2) {
         y0 <- y0 - trans$gia[component]*(x0 - centerx) - centery
         y1 <- y1 - trans$gia[component]*(x1 - centerx) - centery
         ye <- ye - trans$gia[component]*(xe - centerx) - centery
