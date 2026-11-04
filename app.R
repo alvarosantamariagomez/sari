@@ -2627,7 +2627,7 @@ server <- function(input,output,session) {
                          decimalsx = NULL, decimalsy = NULL, decimalsyList = c(), scientific = F, scientificList = c(), nsmall = NULL, digits = NULL,
                          sampling = NULL, sampling0 = NULL, sampling_regular = NULL, samplingRaw = c(0,0,0), samplingRaw2 = c(0,0,0),
                          step = NULL, step0 = NULL, step2 = NULL, stepUnit = NULL,
-                         length = NULL, minx = NULL, maxx = NULL, miny = NULL, maxy = NULL, width = isolate(session$clientData$output_plot1_width),
+                         length = NULL, minx = NULL, maxx = NULL, miny = NULL, maxy = NULL, width = NULL,
                          run = F, tunits.label = NULL, tunits.known1 = F, tunits.known2 = F, tunits.last = NULL, run_wavelet = T, pixelratio = NULL, welcome = F,
                          last_optionSecondary = 0, format = NULL, format2 = NULL, intro = T, KFiter = NULL, tol = NULL,
                          white = NULL, flicker = NULL, randomw = NULL, powerl = NULL, timeMLE = NULL, components = NULL, local = F,
@@ -8332,13 +8332,17 @@ server <- function(input,output,session) {
   observeEvent(c(session$clientData$pixelratio, session$clientData$output_plot1_width, session$clientData$output_plot41_width, session$clientData$output_plot51_width), {
     info$pixelratio <- session$clientData$pixelratio
     if (input$tab < 4) {
-      info$width <- session$clientData$output_plot1_width
+      w <- session$clientData$output_plot1_width
     } else if (input$tab == 4) {
-      info$width <- session$clientData$output_plot41_width
+      w <- session$clientData$output_plot41_width
     } else if (input$tab == 5) {
-      info$width <- session$clientData$output_plot51_width
+      w <- session$clientData$output_plot51_width
     }
-    if (verbosity > 1) cat(file = stderr(), mySession, "Screen size change:", info$pixelratio, info$width, "\n")
+    # avoiding hidden outputs
+    if (isTruthy(w) && w > 100) {
+      info$width <- w
+    }
+    if (verbosity > 1) cat(file = stderr(), mySession, "Screen size change:", info$pixelratio, w, "\n")
   }, priority = 2000)
 
   # Gates for URL ####
@@ -10860,7 +10864,6 @@ server <- function(input,output,session) {
       req(info$stop)
     }
     info$format <- input$format
-    info$width <- isolate(session$clientData$output_plot1_width)
     if (verbosity > 1) cat(file = stderr(), mySession, "From: observe plotting\n")
     db1$original <- db1$resampled <- db1$merged <- NULL
     digest(1)
