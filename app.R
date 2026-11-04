@@ -218,6 +218,11 @@ Shiny.addCustomMessageHandler('custom', function(txt) {
   var target = $('#custom').parent().parent().parent().find('input[type=text]');
   target.val(txt);
 }); "
+update_sinfo <- "
+Shiny.addCustomMessageHandler('sinfo', function(txt) {
+  var target = $('#sinfo').parent().parent().parent().find('input[type=text]');
+  target.val(txt);
+}); "
 update_textSilent <- "
 Shiny.addCustomMessageHandler('setTextSilent', function(m) {
   var el = document.getElementById(m.id);
@@ -618,6 +623,7 @@ ui <- fluidPage(theme = shinytheme("spacelab"),
                   tags$script(HTML(update_sitelog)),
                   tags$script(HTML(update_soln)),
                   tags$script(HTML(update_custom)),
+                  tags$script(HTML(update_sinfo)),
                   tags$script(HTML(update_textSilent)),
                   
                   # catch mouse down/up on the periodogram plot
@@ -12388,6 +12394,12 @@ server <- function(input,output,session) {
     updateButton(session, inputId = "runKF", label = " Run KF", icon = icon("filter", class = NULL, lib = "font-awesome"), style = "default")
     if (isTruthy(info$overview) && isTRUE(isolate(input$overview))) {
       runjs('overview.close();')
+    }
+    if (isTruthy(file$custom$datapath)) {
+      session$sendCustomMessage("custom", file$custom$name)
+    }
+    if (isTruthy(file$sinfo$datapath)) {
+      session$sendCustomMessage("sinfo", file$sinfo$name)
     }
   })
 
