@@ -2678,7 +2678,8 @@ server <- function(input,output,session) {
                           mle = NULL, verif = NULL, pattern = NULL, unc = NULL, vondrak = NULL, wave = NULL,
                           noise = NULL, noiseQ = NULL, noiseP = NULL, noiseF = NULL, noiseCache = NULL, fs = NULL, names = NULL, KFnames = NULL, LScoefs = NULL, amp = NULL, psd = NULL,
                           col = NULL, spectra = NULL, spectra_old = NULL, title = NULL, var = NULL, wavelet = NULL,
-                          model_old = NULL, offsetEpochs = NULL, offsetEpochs1 = NULL, offsetEpochs2 = NULL, offsetEpochs3 = NULL, periods = NULL, breakEpochs = NULL,
+                          offsetEpochs = NULL, offsetEpochs1 = NULL, offsetEpochs2 = NULL, offsetEpochs3 = NULL, periods = NULL, breakEpochs = NULL,
+                          model_old = NULL, fullModel = NULL, fullModelMjd = NULL, fullModelKey = NULL, fullModelUnits = NULL,
                           x_orig = NULL, gaps = NULL,
                           plate = NULL, plate2 = NULL, gia = NULL, gia2 = NULL,
                           entropy_vel = NULL, entropy_sig = NULL, offsetEpoch.entropy = NULL,
@@ -4048,7 +4049,8 @@ server <- function(input,output,session) {
       }
       # plotting fit results
       if (length(trans$mod) > 0 && isTruthy(info$run)) {
-        lines(trans$x,trans$mod, col = SARIcolors[2], lwd = 3)
+        mc <- modelCurve(input$tab, trans$x, trans$mod)
+        lines(mc$x, mc$y, col = SARIcolors[2], lwd = 3)
       }
       if (length(trans$filter) > 0 && input$filter == T && input$series2filter == 1) {
         lines(trans$x,trans$filter, col = SARIcolors[7], lwd = 3)
@@ -4420,6 +4422,7 @@ server <- function(input,output,session) {
     removeNotification("bad_LS")
     removeNotification("overfit")
     removeNotification("too_big")
+    removeNotification("bad_fullmodel")
     if (input$tab > 3) {
       req(info$stop)
     }
@@ -4608,6 +4611,26 @@ server <- function(input,output,session) {
             } else {
               showNotification(HTML("Unable to assess the model variance.<br>The model may be overfitted.<br>Change the model components."), action = NULL, duration = 10, closeButton = T, id = "overfit", type = "warning", session = getDefaultReactiveDomain())
             }
+            # extracting the model fit for an hypothetical series without gaps
+            if (!is.null(trans$fullModel)) {
+              trans$fullModel[[paste0("y", input$tab)]] <- NA_real_ # drop any stale prediction first
+              xf <- trans$fullModel$x
+              if (grepl("L1",m$model_nls) || grepl("E1",m$model_nls)) {
+                full <- try(predict(fit, newdata = data.frame(x = xf)), silent = T)
+              } else {
+                x_obs <- x
+                x <- xf
+                full <- try(predict(fit, newdata = data.frame(x = xf)), silent = T)
+                x <- x_obs
+              }
+              if (inherits(full, "try-error") || length(full) != length(xf) || !any(is.finite(full))) {
+                showNotification(HTML("Could not compute the model on the full time grid.<br>The model is plotted at the observed epochs only."), action = NULL, duration = 10, closeButton = T, id = "bad_fullmodel", type = "warning", session = getDefaultReactiveDomain())
+              } else {
+                trans$fullModel[[paste0("y", input$tab)]] <- unname(full) + trans$ordinate
+              }
+            }
+            print(c(grid_x1 = trans$fullModel$x[1], obs_x1 = trans$x[1], grid_y1 = trans$fullModel[[paste0("y", input$tab)]][1], obs_mod1 = trans$mod[[input$tab]][1], ordinate = trans$ordinate))
+            print(head(cbind(trans$fullModel$x, trans$fullModel[[paste0("y", input$tab)]]), 5))
             # keeping results for the overview plot
             if ("Linear" %in% input$model && input$trendType == 0) {
               trans[[paste0("plotInfo", input$tab)]][[info$db1]] <- c(trans$LScoefs[2,1], trans$LScoefs[2,2], sd(trans$res))
@@ -4977,6 +5000,7 @@ server <- function(input,output,session) {
                          trans$results <- print(trans$results, digits = decimals)
                          trans$kalman_info <- m
                          trans$equation <- sub("y ~","Model =",m$model)
+                         if (!is.null(trans$fullModel)) trans$fullModel[[paste0("y", input$tab)]] <- NA_real_
                          end.time <- Sys.time()
                          time.taken <- end.time - start.time
                          if (verbosity > 1) cat(file = stderr(), mySession, "Total time =", time.taken, "\n")
@@ -10806,6 +10830,7 @@ server <- function(input,output,session) {
       trans$reserror <- NULL
       trans$results <- NULL
       trans$mod <- NULL
+      if (!is.null(trans$fullModel)) trans$fullModel[[paste0("y", input$tab)]] <- NA_real_
       trans$kalman <- NULL
       trans$equation <- NULL
       trans$midas_vel <- NULL
@@ -11099,7 +11124,8 @@ server <- function(input,output,session) {
         lines(c(x[valid1][1],x[valid1][length(x[valid1])]),c(y1[valid1][centery] + trans$plate[1]*(x[valid1][1] - x[valid1][centerx]), y1[valid1][centery] + trans$plate[1]*(x[valid1][length(x[valid1])] - x[valid1][centerx])), col = SARIcolors[4], lwd = 3)
       }
       if (isTruthy(db1[[info$db1]]$mod1) > 0) {
-        lines(db1[[info$db1]][[paste0("x",input$tunits)]][db1[[info$db1]]$status1 %in% T],db1[[info$db1]]$mod1[db1[[info$db1]]$status1 %in% T], col = SARIcolors[2], lwd = 3)
+        mc <- modelCurve(1, db1[[info$db1]][[paste0("x",input$tunits)]][db1[[info$db1]]$status1 %in% T], db1[[info$db1]]$mod1[db1[[info$db1]]$status1 %in% T])
+        lines(mc$x, mc$y, col = SARIcolors[2], lwd = 3)
         text <- paste("Rate", paste(format(c(trans$plotInfo1[[info$db1]][1], trans$plotInfo1[[info$db1]][2]), digits = 2, trim = T), collapse = " +/- "), units, "      Standard deviation", format(trans$plotInfo1[[info$db1]][3], digits = 2), unit)
         mtext(text, side = 3, line = 0, cex = 0.75)
         for (p in trans$offsetEpochs1) {
@@ -11229,7 +11255,8 @@ server <- function(input,output,session) {
         lines(c(x[valid2][1],x[valid2][length(x[valid2])]),c(y2[valid2][centery] + trans$plate[2]*(x[valid2][1] - x[valid2][centerx]), y2[valid2][centery] + trans$plate[2]*(x[valid2][length(x[valid2])] - x[valid2][centerx])), col = SARIcolors[4], lwd = 3)
       }
       if (isTruthy(db1[[info$db1]]$mod2) > 0) {
-        lines(db1[[info$db1]][[paste0("x",input$tunits)]][db1[[info$db1]]$status2 %in% T],db1[[info$db1]]$mod2[db1[[info$db1]]$status2 %in% T], col = SARIcolors[2], lwd = 3)
+        mc <- modelCurve(2, db1[[info$db1]][[paste0("x",input$tunits)]][db1[[info$db1]]$status2 %in% T], db1[[info$db1]]$mod2[db1[[info$db1]]$status2 %in% T])
+        lines(mc$x, mc$y, col = SARIcolors[2], lwd = 3)
         text <- paste("Rate", paste(format(c(trans$plotInfo2[[info$db1]][1], trans$plotInfo2[[info$db1]][2]), digits = 2, trim = T), collapse = " +/- "), units, "      Standard deviation", format(trans$plotInfo2[[info$db1]][3], digits = 2), unit)
         mtext(text, side = 3, line = 0, cex = 0.75)
         for (p in trans$offsetEpochs2) {
@@ -11359,7 +11386,8 @@ server <- function(input,output,session) {
         lines(c(x[valid3][1],x[valid3][length(x[valid3])]),c(y3[valid3][centery] + trans$gia[3]*(x[valid3][1] - x[valid3][centerx]), y3[valid3][centery] + trans$gia[3]*(x[valid3][length(x[valid3])] - x[valid3][centerx])), col = SARIcolors[4], lwd = 3)
       }
       if (isTruthy(db1[[info$db1]]$mod3) > 0) {
-        lines(db1[[info$db1]][[paste0("x",input$tunits)]][db1[[info$db1]]$status3 %in% T],db1[[info$db1]]$mod3[db1[[info$db1]]$status3 %in% T], col = SARIcolors[2], lwd = 3)
+        mc <- modelCurve(3, db1[[info$db1]][[paste0("x",input$tunits)]][db1[[info$db1]]$status3 %in% T], db1[[info$db1]]$mod3[db1[[info$db1]]$status3 %in% T])
+        lines(mc$x, mc$y, col = SARIcolors[2], lwd = 3)
         text <- paste("Rate", paste(format(c(trans$plotInfo3[[info$db1]][1], trans$plotInfo3[[info$db1]][2]), digits = 2, trim = T), collapse = " +/- "), units, "      Standard deviation", format(trans$plotInfo3[[info$db1]][3], digits = 2), unit)
         mtext(text, side = 3, line = 0, cex = 0.75)
         for (p in trans$offsetEpochs3) {
@@ -12315,6 +12343,10 @@ server <- function(input,output,session) {
     trans$spectra_old <- NULL
     trans$plate <- NULL
     trans$gia <- NULL
+    trans$fullModel <- NULL
+    trans$fullModelMjd <- NULL
+    trans$fullModelKey <- NULL
+    trans$fullModelUnits <- NULL
     info$plateStash <- NULL
     info$giaStash <- NULL
     info$points <- NULL
@@ -14204,7 +14236,8 @@ server <- function(input,output,session) {
               }
             }
           } else {
-            model_lm <- paste0(model_lm, " R(",x[1],",Inf)")
+            # model_lm <- paste0(model_lm, " R(",x[1],",Inf)")
+            model_lm <- paste0(model_lm, " R(-Inf,Inf)")
             model_nls <- paste0(model_nls, " Intercept + Rate*(x-",text_rate,")")
             nouns <- c("Intercept", "Rate")
           }
@@ -15670,7 +15703,8 @@ server <- function(input,output,session) {
         }
       }
       if (input$tab == 4 && isTruthy(db1[[info$db1]][[paste0("mod",component)]]) > 0) {
-        lines(db1[[info$db1]][[paste0("x",input$tunits)]][db1[[info$db1]][[paste0("status",component)]] %in% T],db1[[info$db1]][[paste0("mod",component)]][db1[[info$db1]][[paste0("status",component)]] %in% T], col = SARIcolors[2], lwd = 3)
+        mc <- modelCurve(component, db1[[info$db1]][[paste0("x",input$tunits)]][db1[[info$db1]][[paste0("status",component)]] %in% T], db1[[info$db1]][[paste0("mod",component)]][db1[[info$db1]][[paste0("status",component)]] %in% T])
+        lines(mc$x, mc$y, col = SARIcolors[2], lwd = 3)
         if (input$breaking && isTruthy(trans$breakEpochs) && (input$trendType > 0 || input$sinusoidType > 0 || input$polyType > 0)) {
           for (p in trans$breakEpochs) {
             abline(v = p, col = SARIcolors[3], lwd = 2, lty = 3)
@@ -18124,10 +18158,85 @@ server <- function(input,output,session) {
     })
   }
   #
+  changeFullModelEpochs <- function(fun) {
+    tu <- as.numeric(input$tunits)
+    n <- length(trans$fullModelMjd)
+    if (is.null(trans$fullModel) || !identical(tu, trans$fullModelUnits)) {
+      xf <- try(do.call(fun, list(trans$fullModelMjd)), silent = T)
+      if (inherits(xf, "try-error") || length(xf) != n || !all(is.finite(xf))) {
+        trans$fullModel <- NULL
+        return(FALSE)
+      }
+      if (is.null(trans$fullModel)) {
+        trans$fullModel <- data.frame(x = xf, y1 = NA_real_, y2 = NA_real_, y3 = NA_real_)
+      } else {
+        trans$fullModel$x <- xf
+      }
+      trans$fullModelUnits <- tu
+    }
+    T
+  }
+  #
+  updateFullModel <- function(x1, fun, n) {
+    key <- c(x1[1], x1[length(x1)], info$samplingRaw[1], n)
+    failed <- F
+    # MJD grid: rebuilt only when the epoch range or sampling changes
+    if (is.null(trans$fullModelMjd) || !identical(key, trans$fullModelKey)) {
+      mjd <- x1[1] + (seq_len(n) - 1) * info$samplingRaw[1]
+      trans$fullModel <- NULL
+      if (all(is.finite(mjd))) {
+        trans$fullModelMjd <- mjd
+        trans$fullModelKey <- key
+      } else {
+        trans$fullModelMjd <- NULL
+        trans$fullModelKey <- NULL
+        failed <- T
+      }
+    }
+    # epochs derived from the cached MJD grid, refreshed only when the units change
+    if (!failed) failed <- !changeFullModelEpochs(fun)
+    if (failed) {
+      showNotification(HTML("Unable to build the full time grid.<br>The model is plotted at the observed epochs only."), action = NULL, duration = 10, closeButton = T, id = "bad_fullgrid", type = "warning", session = getDefaultReactiveDomain())
+    }
+  }
+  #
+  updateFullModelIrregular <- function(x1, fun) {
+    step <- median(diff(x1), na.rm = T)
+    rng <- suppressWarnings(range(x1, na.rm = T))
+    n <- NA
+    if (is.finite(step) && step > 0 && all(is.finite(rng))) {
+      n <- floor((rng[2] - rng[1])/step + 1e-6) + 1
+    }
+    failed <- F
+    if (!is.finite(n) || n < 2 || n > 1e6) {
+      trans$fullModel <- NULL
+      trans$fullModelMjd <- NULL
+      trans$fullModelKey <- NULL
+      failed <- T
+    } else {
+      key <- c("fallback", rng, step)
+      if (is.null(trans$fullModelMjd) || !identical(key, trans$fullModelKey)) {
+        mjd <- rng[1] + (seq_len(n) - 1) * step
+        if (mjd[length(mjd)] < rng[2] - step*1e-6) {
+          mjd <- c(mjd, rng[2])
+        }
+        trans$fullModel <- NULL
+        trans$fullModelMjd <- mjd
+        trans$fullModelKey <- key
+      }
+      failed <- !changeFullModelEpochs(fun)
+    }
+    if (failed) {
+      showNotification(HTML("Unable to build the full time grid.<br>The model is plotted at the observed epochs only."), action = NULL, duration = 10, closeButton = T, id = "bad_fullgrid", type = "warning", session = getDefaultReactiveDomain())
+    }
+  }
+  #
   seriesInfo <- function(x) {
-    stopifnot(as.numeric(input$tab) >= 1, as.numeric(input$tab) <= 5)
+    req(as.numeric(input$tab) >= 1, as.numeric(input$tab) <= 5)
     if (verbosity > 0) cat(file = stderr(), mySession, "Series info", "\n")
     removeNotification("bad_gaps")
+    removeNotification("bad_fullgrid")
+    removeNotification("grid_mismatch")
     info$decimalsy <- info$decimalsyList[as.numeric(input$tab)]
     info$scientific <- info$scientificList[as.numeric(input$tab)]
     info$points <- length(x)
@@ -18140,28 +18249,67 @@ server <- function(input,output,session) {
     info$length <- x[length(x)] - x[1]
     if (input$tunits == 1) {
       x1 <- x
+      fun <- "identity"
     } else if (input$tunits == 2) {
       x1 <- week2mjd(x)
+      fun <- "mjd2week"
     } else if (input$tunits == 3) {
       x1 <- year2mjd(x)
+      fun <- "mjd2year"
     }
     times <- round(diff(x1)/info$samplingRaw[1], digits = 1)
     if (isTruthy(times) && is.logical(length(times) > 1 && all(!is.na(times)) && all(times > .Machine$double.eps) && all(!is.infinite(times)) && all(times == floor(times)))) {
       if (length(times) > 1 && all(!is.na(times)) && all(times > .Machine$double.eps) && all(!is.infinite(times)) && all(times == floor(times))) {
-        trans$gaps <- c(T, unlist(lapply(1:length(times), function(i) ifelse(times[i] == 1, T, list(unlist(list(rep(F, times[i] - 1),T)))))))
+        pos <- c(1, 1 + cumsum(times))
+        trans$gaps <- rep(F, pos[length(pos)])
+        trans$gaps[pos] <- T
+        updateFullModel(x1, fun, length(trans$gaps))
+        if (!is.null(trans$fullModel)) {
+          tol <- 0.5 * info$sampling_regular
+          n <- nrow(trans$fullModel)
+          if (abs(trans$fullModel$x[1] - min(x)) < tol) trans$fullModel$x[1] <- min(x)
+          if (abs(trans$fullModel$x[n] - max(x)) < tol) trans$fullModel$x[n] <- max(x)
+        }
+        if (!is.null(trans$fullModel) && sum(trans$gaps) == length(x)) {
+          tol <- 10^-decimalplaces(x, 0)
+          if (max(abs(trans$fullModel$x[trans$gaps] - x)) > tol) {
+            showNotification(HTML("Full-grid epochs do not match the observed epochs after unit conversion."), action = NULL, duration = 10, closeButton = T, id = "grid_mismatch", type = "warning", session = getDefaultReactiveDomain())
+          }
+        }
       } else if ((any(times == 0, na.rm = T) && any(times > 0, na.rm = T)) || any(times != floor(times), na.rm = T)) {
         if (!isTruthy(info$gaps)) {
           info$gaps <- T
           shinyjs::delay(300, showNotification(HTML(paste("The sampling of the series is not regular.<br>Unable to assess data gaps in the series.")), action = NULL, duration = 10, closeButton = T, id = "bad_gaps", type = "error", session = getDefaultReactiveDomain()))
         }
+        updateFullModelIrregular(x1, fun)
+        if (!is.null(trans$fullModel)) {
+          tol <- 0.5 * info$sampling_regular
+          n <- nrow(trans$fullModel)
+          if (abs(trans$fullModel$x[1] - min(x)) < tol) trans$fullModel$x[1] <- min(x)
+          if (abs(trans$fullModel$x[n] - max(x)) < tol) trans$fullModel$x[n] <- max(x)
+        }
         trans$gaps <- rep(T, length(x))
       }  else {
         shinyjs::delay(300, showNotification(HTML("Unable to assess data gaps in the series.<br>Something may be wrong with the expected series format."), action = NULL, duration = 10, closeButton = T, id = "bad_gaps", type = "error", session = getDefaultReactiveDomain()))
         cat(file = stderr(), mySession, "DEBUG #points:", length(x1), "#NA:", sum(is.na(x1)), "#Inf:", sum(is.infinite(x1)), "#duplicate:", sum(diff(x1) == 0, na.rm = T), "sampling:", info$samplingRaw[1], "\n")
+        updateFullModelIrregular(x1, fun)
+        if (!is.null(trans$fullModel)) {
+          tol <- 0.5 * info$sampling_regular
+          n <- nrow(trans$fullModel)
+          if (abs(trans$fullModel$x[1] - min(x)) < tol) trans$fullModel$x[1] <- min(x)
+          if (abs(trans$fullModel$x[n] - max(x)) < tol) trans$fullModel$x[n] <- max(x)
+        }
         trans$gaps <- rep(T, length(x))
       }
     } else {
       shinyjs::delay(300, showNotification(HTML("Unable to assess data gaps in the series.<br>Something may be wrong with the expected series format."), action = NULL, duration = 10, closeButton = T, id = "bad_gaps", type = "error", session = getDefaultReactiveDomain()))
+      updateFullModelIrregular(x1, fun)
+      if (!is.null(trans$fullModel)) {
+        tol <- 0.5 * info$sampling_regular
+        n <- nrow(trans$fullModel)
+        if (abs(trans$fullModel$x[1] - min(x)) < tol) trans$fullModel$x[1] <- min(x)
+        if (abs(trans$fullModel$x[n] - max(x)) < tol) trans$fullModel$x[n] <- max(x)
+      }
       trans$gaps <- rep(T, length(x))
     }
     info$decimalsx <- decimalplaces(x,0)
@@ -18603,6 +18751,14 @@ server <- function(input,output,session) {
       cat(file = stderr(), mySession, "VmHWM reset failed:", as.character(ok), "\n")
     }
     invisible(!inherits(ok, "try-error"))
+  }
+  #
+  modelCurve <- function(tab, x_obs, y_obs) {
+    yf <- NULL
+    if (input$fitType == 1 && length(trans$pattern) == 0 && !is.null(trans$fullModel)) {
+      yf <- trans$fullModel[[paste0("y", tab)]]
+    }
+    if (length(yf) > 0 && any(is.finite(yf))) list(x = trans$fullModel$x, y = yf) else list(x = x_obs, y = y_obs)
   }
 }
 
