@@ -18319,15 +18319,10 @@ server <- function(input,output,session) {
         trans$gaps <- rep(F, pos[length(pos)])
         trans$gaps[pos] <- T
         updateFullModel(x1, fun, length(trans$gaps))
-        if (!is.null(trans$fullModel)) {
-          tol <- 0.5 * info$sampling_regular
-          n <- nrow(trans$fullModel)
-          if (abs(trans$fullModel$x[1] - min(x)) < tol) trans$fullModel$x[1] <- min(x)
-          if (abs(trans$fullModel$x[n] - max(x)) < tol) trans$fullModel$x[n] <- max(x)
-        }
         if (!is.null(trans$fullModel) && sum(trans$gaps) == length(x)) {
-          tol <- 10^-decimalplaces(x, 0)
-          if (max(abs(trans$fullModel$x[trans$gaps] - x)) > tol) {
+          if (max(abs(trans$fullModel$x[trans$gaps] - x)) < 0.5 * info$sampling) {
+            trans$fullModel$x[trans$gaps] <- x
+          } else {
             showNotification(HTML("Full-grid epochs do not match the observed epochs after unit conversion."), action = NULL, duration = 10, closeButton = T, id = "grid_mismatch", type = "warning", session = getDefaultReactiveDomain())
           }
         }
