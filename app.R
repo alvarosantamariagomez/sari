@@ -4366,6 +4366,7 @@ server <- function(input,output,session) {
                          trans$verif <- F
                          y0 <- (trans$res - mean(trans$res)) * scaling
                          line <- c()
+                         epochsTxt <- format(trans$offsetEpochs, digits = 10, scientific = F, trim = F)
                          L <- t(chol(C))
                          q <- function(v) sum(forwardsolve(L, v)^2)
                          q0 <- q(y0)
@@ -4381,12 +4382,13 @@ server <- function(input,output,session) {
                              ya <- y0 + colMeans(trans$kalmanman)[offsets[i]]*scaling*I(trans$x > trans$offsetEpochs[i])
                            }
                            # estimate likelihood ratio and significance
-                           # Tq <- crossprod(ya, solve(C, ya)) - crossprod(y0, solve(C, y0))
                            Tq <- q(ya) - q0
-                           line <- c(line, paste("Offset",i,"significance:", sprintf("%.0f",pchisq(Tq, df = 1)*100),"%", sep = " "))
+                           # line <- c(line, paste("Offset",i,"significance:", sprintf("%.0f",pchisq(Tq, df = 1)*100),"%", sep = " "))
+                           line <- c(line, sprintf("<span style='font-family: monospace; white-space: pre;'>Offset %*d significance: %3.0f %% (%s)</span>", nchar(length(trans$offsetEpochs)), i, pchisq(Tq, df = 1)*100, epochsTxt[i]))
                          }
                          setProgress(1)
                          if (isTruthy(Tq)) {
+                           trans$verifEpochs <- trans$offsetEpochs
                            trans$verif <- T
                          }
                        }
@@ -4398,7 +4400,7 @@ server <- function(input,output,session) {
     # Print results on the left panel
     output$verif <- renderUI({
       if (isTruthy(trans$verif)) {
-        HTML(paste0(paste(line,"<br/>")))
+        checkboxGroupInput(inputId = "verif_keep", label = NULL, choiceNames = lapply(line, HTML), choiceValues = as.character(seq_along(line)), selected = as.character(seq_along(line)))
       } else {
         NULL
       }
@@ -4408,6 +4410,46 @@ server <- function(input,output,session) {
       debugMem()
     }
   })
+  # Offset deactivation
+  observeEvent(input$verif_keep, {
+    req(isTruthy(trans$verif), trans$verifEpochs)
+    removed <- setdiff(seq_along(trans$verifEpochs), as.integer(input$verif_keep))
+    req(length(removed) > 0)
+    epoch <- trans$verifEpochs[removed[1]]
+    tokens <- trimws(unlist(strsplit(inputs$offsetEpoch, split = ",")))
+    values <- suppressWarnings(as.numeric(tokens))
+    if (all(is.na(values))) {
+      showNotification(HTML(paste("Unable to find the offset epoch", epoch, "in the list of offset epochs.<br>No offset was removed.")), action = NULL, duration = 10, closeButton = T, id = "bad_offset_removal", type = "error", session = getDefaultReactiveDomain())
+      req(info$stop)
+    }
+    # removing the corresponding initial offset values for the KF
+    if (input$fitType == 2) {
+      nOffsets <- length(trans$verifEpochs)
+      O0 <- trimws(unlist(strsplit(input$O0, split = ",")))
+      eO0 <- trimws(unlist(strsplit(input$eO0, split = ",")))
+      O0 <- O0[nzchar(O0)]
+      eO0 <- eO0[nzchar(eO0)]
+      if ((length(O0) > 0 && length(O0) != nOffsets) || (length(eO0) > 0 && length(eO0) != nOffsets)) {
+        showNotification(HTML(paste0("The number of initial offset values (", length(O0), ") or errors (", length(eO0), ") does not match the number of verified offsets (", nOffsets, ").<br>No offset was removed.")), action = NULL, duration = 10, closeButton = T, id = "bad_offset_removal", type = "error", session = getDefaultReactiveDomain())
+        req(info$stop)
+      }
+      if (length(O0) > 0) {
+        updateTextInput(session, inputId = "O0", value = paste(O0[-removed[1]], collapse = ", "))
+      }
+      if (length(eO0) > 0) {
+        updateTextInput(session, inputId = "eO0", value = paste(eO0[-removed[1]], collapse = ", "))
+      }
+    }
+    tokens <- tokens[-which.min(abs(values - epoch))]
+    if (verbosity > 0) cat(file = stderr(), mySession, "Deactivating offset at", epoch, "\n")
+    inputs$offsetEpoch <- paste(tokens, collapse = ", ")
+    updateTextInput(session, inputId = "offsetEpoch", value = inputs$offsetEpoch)
+    trans$verif <- F
+    trans$verifEpochs <- NULL
+    if (input$fitType == 2) {
+      showNotification(HTML("Offset removed from the list.<br>Click on Run KF to update the fit."), action = NULL, duration = 10, closeButton = T, id = "kf_offset_removed", type = "warning", session = getDefaultReactiveDomain())
+    }
+  }, ignoreNULL = F, ignoreInit = T)
 
   # LS fit ####
   observeEvent(c(input$model, input$sigmas, inputs$LogariRef, inputs$L0, inputs$TL0, inputs$ExponenRef, inputs$E0,
