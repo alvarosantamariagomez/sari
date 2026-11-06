@@ -11103,6 +11103,7 @@ server <- function(input,output,session) {
         ylab <- gsub("component","",paste0(info$components[1], " (",unit,")"))
       }
       plot(x[valid1], y1[valid1], type = symbol, pch = 20, xlab = NA, xaxt = "n", yaxt = "n", ylab = ylab, xlim = x.range, ylim = y.range)
+      minor_ticks(1)
       p <- par("usr")[3:4]
       pout <- base::pretty(p - const)
       pin <- pout + const
@@ -11234,6 +11235,7 @@ server <- function(input,output,session) {
         ylab <- gsub("component","",paste0(info$components[2], " (",unit,")"))
       }
       plot(x[valid2], y2[valid2], type = symbol, pch = 20, xlab = "", xaxt = "n", yaxt = "n", ylab = ylab, xlim = x.range, ylim = y.range)
+      minor_ticks(1)
       p <- par("usr")[3:4]
       pout <- base::pretty(p - const)
       pin <- pout + const
@@ -11366,6 +11368,7 @@ server <- function(input,output,session) {
         ylab <- gsub("component","",paste0(info$components[3], " (",unit,")"))
       }
       plot(x[valid3], y3[valid3], type = symbol, pch = 20, yaxt = "n", xlab = info$tunits.label, ylab = ylab, xlim = x.range, ylim = y.range)
+      minor_ticks(1)
       p <- par("usr")[3:4]
       pout <- base::pretty(p - const)
       pin <- pout + const
@@ -15399,6 +15402,36 @@ server <- function(input,output,session) {
     return(list(ante,rece))
   }
   #
+  minor_ticks <- function(side = 1, min_px = 3) {
+    usr <- par("usr")[1:2]
+    major <- axTicks(side)
+    px_per_unit <- abs(diff(grconvertX(c(0, 1), from = "user", to = "device")))
+    if (px_per_unit >= min_px) {
+      step <- 1 # every time unit
+    } else {
+      # 4 or 5 minor intervals per major interval
+      if (length(major) < 2) return(invisible(NULL))
+      d <- major[2] - major[1]
+      is_nice <- function(s) {
+        m <- s / 10^floor(log10(s))
+        any(abs(m - c(1, 2, 5)) < 1e-9)
+      }
+      step <- NULL
+      for (n in c(5, 4)) {
+        if (abs(d / n - round(d / n)) < 1e-9 && is_nice(d / n)) {
+          step <- d / n
+          break
+        }
+      }
+      if (is.null(step) || step * px_per_unit < min_px) return(invisible(NULL))
+    }
+    first <- major[1] - ceiling((major[1] - usr[1]) / step) * step
+    at <- seq(first, usr[2], by = step)
+    at <- at[at >= usr[1] & at <= usr[2]]
+    at <- at[sapply(at, function(a) all(abs(a - major) > step * 1e-6))]
+    if (length(at) > 0) axis(side, at = at, labels = F, tcl = -0.25)
+  }
+  #
   plot_series <- function(x,y,z,rangex,rangey,sigma,title,symbol,unit,xlab) {
     if (symbol == 0) {
       s <- 'p'
@@ -15430,6 +15463,7 @@ server <- function(input,output,session) {
       ylab <- units
     }
     plot(x, y, type = s, pch = 20, lwd = 2, xlab = xlab, ylab = ylab, xlim = rangex, ylim = rangey, main = title, yaxt = "n")
+    minor_ticks(1)
     p <- par("usr")[3:4] # min/max Y-axis values
     pout <- base::pretty(p - const) # round new min/max Y-axis values
     pin <- pout + const
