@@ -11003,6 +11003,24 @@ server <- function(input,output,session) {
           x.range <- c(min(x[valid1], x[valid2], x[valid3], na.rm = T), max(x[valid1], x[valid2], x[valid3], na.rm = T))
         }
       }
+      traceChanges <- function() {
+        if (input$traceLog && length(info$log) > 0) {
+          abline(v = info$log[[2]], col = SARIcolors[4], lty = 2)
+          abline(v = info$log[[1]], col = SARIcolors[4])
+        }
+        if (input$traceSinfo && length(info$sinfo) > 0) {
+          abline(v = info$sinfo[[2]], col = SARIcolors[6], lty = 2)
+          abline(v = info$sinfo[[1]], col = SARIcolors[6])
+        }
+        if (input$traceSoln && length(info$soln) > 0) {
+          abline(v = info$soln[[2]], col = SARIcolors[8], lty = 2)
+          abline(v = info$soln[[1]], col = SARIcolors[8])
+        }
+        if (input$traceCustom && length(info$custom) > 0) {
+          abline(v = info$custom[[2]], col = SARIcolors[5], lty = 2)
+          abline(v = info$custom[[1]], col = SARIcolors[5])
+        }
+      }
       ragg::agg_png(filename = fileout, width = info$width, height = 800, pointsize = 25)
       par(mai = c(1, 2, 1, 2))
       layout(mat = matrix(data = c(1,2,3), nrow = 3, ncol = 1))
@@ -11103,6 +11121,7 @@ server <- function(input,output,session) {
         ylab <- gsub("component","",paste0(info$components[1], " (",unit,")"))
       }
       plot(x[valid1], y1[valid1], type = symbol, pch = 20, xlab = NA, xaxt = "n", yaxt = "n", ylab = ylab, xlim = x.range, ylim = y.range)
+      traceChanges()
       minor_ticks(1)
       p <- par("usr")[3:4]
       pout <- base::pretty(p - const)
@@ -11235,6 +11254,7 @@ server <- function(input,output,session) {
         ylab <- gsub("component","",paste0(info$components[2], " (",unit,")"))
       }
       plot(x[valid2], y2[valid2], type = symbol, pch = 20, xlab = "", xaxt = "n", yaxt = "n", ylab = ylab, xlim = x.range, ylim = y.range)
+      traceChanges()
       minor_ticks(1)
       p <- par("usr")[3:4]
       pout <- base::pretty(p - const)
@@ -11368,6 +11388,7 @@ server <- function(input,output,session) {
         ylab <- gsub("component","",paste0(info$components[3], " (",unit,")"))
       }
       plot(x[valid3], y3[valid3], type = symbol, pch = 20, yaxt = "n", xlab = info$tunits.label, ylab = ylab, xlim = x.range, ylim = y.range)
+      traceChanges()
       minor_ticks(1)
       p <- par("usr")[3:4]
       pout <- base::pretty(p - const)
