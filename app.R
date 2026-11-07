@@ -10847,6 +10847,7 @@ server <- function(input,output,session) {
         ")
     }
     req(trans$res)
+    fromLS2KF <- input$fitType == 2 && is.null(trans$kalman) && !is.null(trans$LScoefs)
     if (verbosity > 0) cat(file = stderr(), mySession, "Deleting fit", "\n")
     trans$res <- NULL
     trans$reserror <- NULL
@@ -10877,6 +10878,97 @@ server <- function(input,output,session) {
     updateTextInput(session, "TE0", value = "")
     updateTextInput(session, "L0", value = "")
     updateTextInput(session, "TL0", value = "")
+    # using the LS estimates as a priori KF values
+    if (fromLS2KF) {
+      removeNotification("bad_ls2kf")
+      # the KF does not support segmented models
+      if (input$breaking && length(trans$breakEpochs) > 0 && (input$trendType > 0 || input$sinusoidType > 0 || input$polyType > 0)) {
+        showNotification(HTML("The LS estimates come from a segmented model, which the KF does not support.<br>The KF initial values were not updated from the LS estimates."), action = NULL, duration = 10, closeButton = T, id = "bad_ls2kf", type = "error", session = getDefaultReactiveDomain())
+        return(invisible(NULL))
+      }
+      if (verbosity > 0) cat(file = stderr(), mySession, "Setting KF initial values from LS estimates", "\n")
+      params <- rownames(trans$LScoefs)
+      val <- function(v) sprintf("%.*f", max(info$decimalsy, signifdecimal(v, F) + 2), v)
+      err <- function(v) sprintf("%.*f", signifdecimal(abs(v), F) + 2, abs(v))
+      ok <- function(p) length(p) > 0 && all(p %in% params) && all(is.finite(trans$LScoefs[p, 1:2]))
+      missing <- c()
+      # Intercept & rate
+      if ("Linear" %in% input$model) {
+        if (ok(c("Intercept", "Rate")) && isTruthy(inputs$trendRef)) {
+          intercept <- trans$LScoefs["Intercept", 1]
+          if (isTRUE(suppressWarnings(as.numeric(input$TrendDev)) > 0)) {
+            # instantaneous KF model: the initial intercept is the position at the first epoch
+            intercept <- intercept + (trans$x[1] - inputs$trendRef) * trans$LScoefs["Rate", 1]
+          }
+          updateTextInput(session, "Intercept0", value = val(intercept))
+          updateTextInput(session, "eIntercept0", value = err(trans$LScoefs["Intercept", 2] * sqrt(length(trans$x))))
+          updateTextInput(session, "Trend0", value = val(trans$LScoefs["Rate", 1]))
+          updateTextInput(session, "eTrend0", value = err(trans$LScoefs["Rate", 2]))
+        } else {
+          missing <- c(missing, "Intercept/Rate")
+        }
+      }
+      # Sinusoids (one KF field per period, shared by sine & cosine)
+      if ("Sinusoidal" %in% input$model) {
+        Sin <- grep("^S[0-9]+$", params, value = T)
+        Cos <- sub("^S", "C", Sin)
+        if (ok(c(Sin, Cos))) {
+          updateTextInput(session, "S0", value = paste(vapply(trans$LScoefs[Sin, 1], val, ""), collapse = ", "))
+          updateTextInput(session, "eS0", value = paste(vapply(sqrt(trans$LScoefs[Sin, 1]^2 + trans$LScoefs[Cos, 1]^2), err, ""), collapse = ", "))
+        } else {
+          missing <- c(missing, "Sinusoidal")
+        }
+      }
+      # Offsets
+      if ("Offset" %in% input$model && length(trans$offsetEpochs) > 0) {
+        o <- paste0("O", seq_along(trans$offsetEpochs))
+        if (ok(o)) {
+          updateTextInput(session, "O0", value = paste(vapply(trans$LScoefs[o, 1], val, ""), collapse = ", "))
+          updateTextInput(session, "eO0", value = paste(vapply(trans$LScoefs[o, 2], err, ""), collapse = ", "))
+        } else {
+          missing <- c(missing, "Offset")
+        }
+      }
+      # Polynomial
+      if ("Polynomial" %in% input$model && isTruthy(inputs$PolyCoef) && inputs$PolyCoef > 1) {
+        p <- paste0("P", 2:inputs$PolyCoef)
+        if (ok(p)) {
+          updateTextInput(session, "P0", value = paste(vapply(trans$LScoefs[p, 1], val, ""), collapse = ", "))
+          updateTextInput(session, "eP0", value = paste(vapply(trans$LScoefs[p, 2], err, ""), collapse = ", "))
+        } else {
+          missing <- c(missing, "Polynomial")
+        }
+      }
+      # Exponential & logarithmic decays
+      for (type in c("E", "L")) {
+        if ((c(E = "Exponential", L = "Logarithmic")[[type]] %in% input$model)) {
+          ids <- if (type == "E") c("E0", "TE0", "eE0", "eTE0") else c("L0", "TL0", "eL0", "eTL0")
+          refs <- trimws(unlist(strsplit(if (type == "E") inputs$ExponenRef else inputs$LogariRef, split = ",")))
+          if (length(refs) == 0) next
+          amp <- tau <- eamp <- etau <- rep("NA", length(refs))
+          for (i in seq_along(refs)) {
+            p <- paste0(c("", "Tau"), type, i)
+            if (ok(p)) {
+              amp[i] <- val(trans$LScoefs[p[1], 1])
+              tau[i] <- val(trans$LScoefs[p[2], 1])
+              eamp[i] <- err(trans$LScoefs[p[1], 2])
+              etau[i] <- err(min(abs(trans$LScoefs[p[2], 2]), abs(trans$LScoefs[p[2], 1])/10))
+            } else if (is.finite(suppressWarnings(as.numeric(refs[i])))) {
+              missing <- c(missing, p[1])
+            }
+          }
+          inputs[[ids[1]]] <- paste(amp, collapse = ", ")
+          inputs[[ids[2]]] <- paste(tau, collapse = ", ")
+          updateTextInput(session, ids[1], value = inputs[[ids[1]]])
+          updateTextInput(session, ids[2], value = inputs[[ids[2]]])
+          updateTextInput(session, ids[3], value = paste(eamp, collapse = ", "))
+          updateTextInput(session, ids[4], value = paste(etau, collapse = ", "))
+        }
+      }
+      if (length(missing) > 0) {
+        showNotification(HTML(paste0("Unable to set the KF initial values from the LS estimates for: ", paste(missing, collapse = ", "), ".<br>Check these initial values before running the KF.")), action = NULL, duration = 10, closeButton = T, id = "bad_ls2kf", type = "error", session = getDefaultReactiveDomain())
+      }
+    }
   }, priority = 5)
 
   # Observe delete model ####
