@@ -4520,7 +4520,7 @@ server <- function(input,output,session) {
         }
         weights <- 1/(sy^2)
         # set model equation and a priori values
-        m <- model(x,y)
+        m <- model(x, y, trans$res)
         removeNotification("preparingLS")
         if (isTruthy(info$run) && isTruthy(m)) {
           info$run <- F
@@ -4528,6 +4528,14 @@ server <- function(input,output,session) {
           trans$verif <- NULL
           req(m$model_lm, m$model_nls, m$apriori)
           if (verbosity > 0) cat(file = stderr(), mySession, m$model_nls, "\n")
+          # spinner on the plots for long computations
+          tabSpinner <- input$tab
+          showSpinner(paste0("plot", tabSpinner))
+          showSpinner(paste0("res", tabSpinner))
+          session$onFlushed(function() {
+            hideSpinner(paste0("plot", tabSpinner))
+            hideSpinner(paste0("res", tabSpinner))
+          }, once = T)
           # run fit
           fit <- NULL
           if (grepl("L1",m$model_nls) || grepl("E1",m$model_nls)) {
@@ -4633,6 +4641,7 @@ server <- function(input,output,session) {
             trans$design <- jacobian
             trans$results <- synthesis
             trans$LScoefs <- synthesis$coefficients
+            aprioriPut(synthesis$coefficients[,1], synthesis$coefficients[,2])
             trans$res <- res
             trans$mod <- mod
             moderror <- try(sqrt(rowSums((jacobian %*% synthesis$cov.unscaled) * jacobian)), silent = F)
@@ -4671,8 +4680,6 @@ server <- function(input,output,session) {
                 trans$fullModel[[paste0("y", input$tab)]] <- unname(full) + trans$ordinate
               }
             }
-            print(c(grid_x1 = trans$fullModel$x[1], obs_x1 = trans$x[1], grid_y1 = trans$fullModel[[paste0("y", input$tab)]][1], obs_mod1 = trans$mod[[input$tab]][1], ordinate = trans$ordinate))
-            print(head(cbind(trans$fullModel$x, trans$fullModel[[paste0("y", input$tab)]]), 5))
             # keeping results for the overview plot
             if ("Linear" %in% input$model && input$trendType == 0) {
               trans[[paste0("plotInfo", input$tab)]][[info$db1]] <- c(trans$LScoefs[2,1], trans$LScoefs[2,2], sd(trans$res))
@@ -4774,6 +4781,14 @@ server <- function(input,output,session) {
         withProgress(message = 'Running Kalman Filter.',
                      detail = 'This may take a while ...', value = 0, {
                        if (verbosity > 0) cat(file = stderr(), mySession, "KF fit", "\n")
+                       # spinner on the plots for long computations
+                       tabSpinner <- input$tab
+                       showSpinner(paste0("plot", tabSpinner))
+                       showSpinner(paste0("res", tabSpinner))
+                       session$onFlushed(function() {
+                         hideSpinner(paste0("plot", tabSpinner))
+                         hideSpinner(paste0("res", tabSpinner))
+                       }, once = T)
                        x <- trans$x
                        y <- trans$y
                        # removing the waveform before the fit
@@ -4790,13 +4805,14 @@ server <- function(input,output,session) {
                          updateCheckboxInput(session, inputId = "sigmas", label = NULL, value = F)
                        }
                        # reset the previous KF fit
+                       res_prev <- trans$res
                        trans$mod <- trans$mod0 <- NULL
                        trans$res <- trans$res0 <- NULL
                        trans$kalman <- trans$kalman0 <- NULL
                        trans$kalman_unc <- trans$kalman_unc0 <- NULL
                        trans$results <- NULL
                        # set the model equation and the a priori state values
-                       m <- model(x,y)
+                       m <- model(x, y, res_prev)
                        req(m$model, m$apriori, m$nouns, m$processNoise, m$error)
                        trans$KFnames <- unlist(m$nouns)
                        if (!isTruthy(m) && length(m$apriori) < 2) {
@@ -4924,7 +4940,7 @@ server <- function(input,output,session) {
                          info$run <- F
                          req(info$stop)
                        }
-                       # EKF
+                       ## EKF ####
                        if (input$kf == 1) {
                          if (verbosity > 0) cat(file = stderr(), mySession, "EKF fit", "\n")
                          kf <- NULL
@@ -4959,7 +4975,7 @@ server <- function(input,output,session) {
                            info$run <- F
                            showNotification(HTML("Unable to fit the EKF.<br>Change the model parameters."), action = NULL, duration = 10, closeButton = T, id = "bad_kf", type = "error", session = getDefaultReactiveDomain())
                          }
-                         # UKF
+                       # UKF ####
                        } else if (input$kf == 2) {
                          if (verbosity > 0) cat(file = stderr(), mySession, "UKF fit", "\n")
                          kf <- NULL
@@ -4994,7 +5010,7 @@ server <- function(input,output,session) {
                            showNotification(HTML("Unable to fit the UKF.<br>Change the model parameters."), action = NULL, duration = 10, closeButton = T, id = "bad_kf", type = "error", session = getDefaultReactiveDomain())
                          }
                        }
-                       # Common EKF & UKF
+                       ## Common EKF & UKF ####
                        if (isTruthy(kfs$s)) {
                          info$run <- T
                          e <- kfs$s[2:nrow(kfs$s),]
@@ -5036,6 +5052,7 @@ server <- function(input,output,session) {
                          trans$kalman_unc0[which(trans$kalman_unc0)] <- trans$kalman_unc
                          trans$kalman_unc0[!db1[[info$db1]][[paste0("status",input$tab)]]] <- NA
                          colnames(trans$kalman_unc0) <- colnames(trans$kalman_unc)
+                         aprioriPut(trans$kalman[nrow(trans$kalman),], trans$kalman_unc[nrow(trans$kalman_unc),])
                          # trans$results <- formatting(psych::describe(trans$kalman, na.rm = F, interp = F, skew = F, ranges = T, trim = 0, type = 3, check = T, fast = F, quant = c(.05,.25,.75,.95), IQR = T), 1)
                          trans$results <- psych::describe(trans$kalman, na.rm = F, interp = F, skew = F, ranges = T, trim = 0, type = 3, check = T, fast = F, quant = c(.05,.25,.75,.95), IQR = T)
                          decimals <- signifdecimal(min(abs(trans$results$mean)),F) + 1
@@ -12399,7 +12416,6 @@ server <- function(input,output,session) {
     trans$offsetEpochs <- NULL
     trans$breakEpochs <- NULL
     trans$model_old <- NULL
-    info$tol <- NULL
     trans$midas_vel <- NULL
     trans$midas_all <- NULL
     trans$mle <- F
@@ -12413,6 +12429,10 @@ server <- function(input,output,session) {
     trans$fullModelMjd <- NULL
     trans$fullModelKey <- NULL
     trans$fullModelUnits <- NULL
+    trans$aprioriE <- NULL
+    trans$aprioriL <- NULL
+    trans$aprioriFitted <- NULL
+    info$tol <- NULL
     info$plateStash <- NULL
     info$giaStash <- NULL
     info$points <- NULL
@@ -14241,7 +14261,7 @@ server <- function(input,output,session) {
     c(lat,lon)
   }
   #
-  model <- function(x,y) {
+  model <- function(x, y, res = NULL) {
     removeNotification("bad_rate_noise")
     removeNotification("missing_rate_noise")
     removeNotification("no_trend_error")
@@ -14251,8 +14271,6 @@ server <- function(input,output,session) {
     removeNotification("bad_sinusoidal_noise")
     removeNotification("missing_sinusoidal_noise")
     removeNotification("bad_offset_epoch")
-    removeNotification("no_exponential")
-    removeNotification("no_logarithmic")
     removeNotification("bad_degree")
     isolate({
       model_nls <- model_lm <- model_kf <- "y ~"
@@ -14803,6 +14821,12 @@ server <- function(input,output,session) {
       } else {
         trans$offsetEpochs <- NULL
       }
+      # using the residuals of the previous fit if available to estimate the a priori decay values
+      if (length(res) == length(x)) {
+        yap <- res
+      } else {
+        yap <- y
+      }
       # * Exponential model ####
       if ("Exponential" %in% input$model) {
         expos <- unlist(strsplit(inputs$ExponenRef, split = ","))
@@ -14813,86 +14837,62 @@ server <- function(input,output,session) {
         if (length(expos) > 0) {
           i <- 0
           update <- 0
-          if (length(expos) < length(E0) || length(expos) < length(TE0)) {
+          if (length(expos) != length(E0) || length(expos) != length(TE0)) {
             E0 <- ""
             TE0 <- ""
+            eE0 <- ""
+            eTE0 <- ""
             update <- 1
           }
           for (refe in expos) {
             refe <- trim(refe)
             i <- i + 1
-            if (nchar(refe) > 0 && !is.na(as.numeric(refe)) && refe < x[length(x)]) {
+            if (nchar(refe) > 0 && !is.na(as.numeric(refe)) && as.numeric(refe) < x[length(x)]) {
               if (identical(E0,character(0)) || identical(TE0,character(0)) || is.na(E0[i]) || is.na(TE0[i]) || E0[i] == "" || TE0[i] == "" || E0[i] == " " || TE0[i] == " ") {
+                removeNotification("no_exp_apriori")
+                removeNotification("bad_exp_apriori")
                 update <- 1
-                if (isTruthy(trans$LScoefs) && isTruthy(match(paste0("E",i), trans$names))) {
-                  E0[i] <- trans$LScoefs[match(paste0("E",i), trans$names),1]
-                  TE0[i] <- trans$LScoefs[match(paste0("TauE",i), trans$names),1]
-                  eE0[i] <- trans$LScoefs[match(paste0("E",i), trans$names),2]
-                  eTE0[i] <- trans$LScoefs[match(paste0("TauE",i), trans$names),2]
+                ap <- aprioriGet("E", expos, i)
+                if (isTruthy(ap)) {
+                  E0[i] <- ap$amp
+                  TE0[i] <- ap$tau
+                  eE0[i] <- ap$eamp
+                  eTE0[i] <- ap$etau
+                  if (input$fitType == 2) {
+                    eTE0[i] <- min(as.numeric(eTE0[i]), as.numeric(TE0[i])/10)
+                  }
                 } else {
                   if (input$tunits == 1) {
-                    span <- 3 * 365
-                    forward <- 1 * 365
-                    sample <- 1/12 * info$sampling*365.25
+                    span <- 3 * daysInYear
                   } else if (input$tunits == 2) {
-                    span <- 3 * 365/7
-                    forward <- 1 * 365/7
-                    sample <- 1/12 * info$sampling*365.25/7
+                    span <- 3 * daysInYear/7
                   } else if (input$tunits == 3) {
                     span <- 3
-                    forward <- 1
-                    sample <- 1/12 * info$sampling*365.25
                   }
-                  if (length(trans$x[trans$x > as.numeric(refe) + 3*sample & trans$x <= as.numeric(refe) + span]) > 0 && length(trans$x[trans$x > as.numeric(refe) & trans$x < as.numeric(refe) + 3*sample]) > 0) {
-                    apriori_y_before <- trans$y[trans$x > as.numeric(refe) - span & trans$x < as.numeric(refe)]
-                    apriori_y_after <- trans$y[trans$x > as.numeric(refe) & trans$x <= as.numeric(refe) + span]
-                    apriori_x_before <- trans$x[trans$x > as.numeric(refe) - span & trans$x < as.numeric(refe)]
-                    apriori_x_after <- trans$x[trans$x > as.numeric(refe) & trans$x <= as.numeric(refe) + span] - as.numeric(refe)
-                    if (length(apriori_x_before) > 3) {
-                      fitBefore <- lm(apriori_y_before ~ apriori_x_before)
-                      trendBefore <- fitBefore$coef[2]
+                  redo <- T
+                  onEdge <- F
+                  while(redo) {
+                    redo <- F
+                    ap <- aprioriEstimate("E", expos, i, x, y, yap, span)
+                    if (isTruthy(ap)) {
+                      E0[i] <- ap$amp
+                      TE0[i] <- ap$tau
+                      if (input$fitType == 2) {
+                        eE0[i] <- 3 * ap$eamp
+                        eTE0[i] <- 3 * ap$etau
+                      }
+                      if (ap$edge) {
+                        if (onEdge == T) {
+                          showNotification(HTML(paste0("The a priori decay time of the exponential decay #", i, " is at the bound of the search range.<br>Check the initial values before trusting the fit.")), action = NULL, duration = 10, closeButton = T, id = "bad_exp_apriori", type = "warning", session = getDefaultReactiveDomain())
+                        } else {
+                          span <- span * 2
+                          redo <- T
+                          onEdge <- T
+                        }
+                      }
                     } else {
-                      trendBefore <- 0
+                      showNotification(HTML("Not enough data to obtain the a priori values of the exponential decay.<br>The a priori values must be provided to continue."), action = NULL, duration = 10, closeButton = T, id = "no_exp_apriori", type = "warning", session = getDefaultReactiveDomain())
                     }
-                    flat <- apriori_y_after - apriori_x_after * trendBefore
-                    convex <- lm(flat ~ poly(apriori_x_after, 2))
-                    if (convex$coef[3] > 0) {
-                      coeff <- 1
-                    } else {
-                      coeff <- -1
-                    }
-                    flat <- coeff * flat - min(coeff * flat) + 0.0000000000001
-                    forward <- apriori_x_after[which.min(abs(apriori_x_after - forward))]
-                    if (length(apriori_x_after[apriori_x_after < sample]) > 3) {
-                      x0 <- apriori_x_after[apriori_x_after < sample]
-                      y0 <- flat[apriori_x_after < sample]
-                    } else if (length(apriori_x_after[apriori_x_after < 2*sample]) > 3) {
-                      x0 <- apriori_x_after[apriori_x_after < 2*sample]
-                      y0 <- flat[apriori_x_after < 2*sample]
-                    } else if (length(apriori_x_after[apriori_x_after < 3*sample]) > 3) {
-                      x0 <- apriori_x_after[apriori_x_after < 3*sample]
-                      y0 <- flat[apriori_x_after < 3*sample]
-                    } else {
-                      x0 <- 0
-                      y0 <- 0
-                      showNotification(HTML("Not enough data to obtain the a priori values of the exponential decay.<br>The a priori values must be provided to continue."), action = NULL, duration = 10, closeButton = T, id = "no_exponential", type = "warning", session = getDefaultReactiveDomain())
-                    }
-                    x1 <- apriori_x_after[apriori_x_after >= forward - sample/2 & apriori_x_after < forward + sample/2]
-                    y1 <- flat[apriori_x_after >= forward - sample/2 & apriori_x_after < forward + sample/2]
-                    E0[i] <- mean(y0) * coeff
-                    if (!isTruthy(as.numeric(E0[i]))) {
-                      E0[i] <- 0
-                    }
-                    TE0[i] <- (forward - mean(x0))/(log(mean(y0)) - log(mean(y1)))
-                    if (!isTruthy(as.numeric(TE0[i]))) {
-                      TE0[i] <- forward
-                    }
-                    if (input$fitType == 2) {
-                      eE0[i] <- sd(y0)
-                      eTE0[i] <- sqrt( ( -1*sd(y0)/(mean(y0) * log(mean(y0)/mean(y1))^2) )^2 + ( 1*sd(y1)/(mean(y1) * log(mean(y0)/mean(y1))^2) )^2 )
-                    }
-                  } else {
-                    showNotification(HTML("Not enough data to obtain the a priori values of the exponential decay.<br>The a priori values must be provided to continue."), action = NULL, duration = 10, closeButton = T, id = "no_exponential", type = "warning", session = getDefaultReactiveDomain())
                   }
                 }
               }
@@ -14978,96 +14978,62 @@ server <- function(input,output,session) {
         if (length(logas) > 0) {
           i <- 0
           update <- 0
-          if (length(logas) < length(L0) || length(logas) < length(TL0)) {
+          if (length(logas) != length(L0) || length(logas) != length(TL0)) {
             L0 <- ""
             TL0 <- ""
+            eL0 <- ""
+            eTL0 <- ""
             update <- 1
           }
           for (refl in logas) {
             refl <- trim(refl)
             i <- i + 1
-            if (nchar(refl) > 0 && !is.na(as.numeric(refl)) && refl < x[length(x)]) {
+            if (nchar(refl) > 0 && !is.na(as.numeric(refl)) && as.numeric(refl) < x[length(x)]) {
               if (identical(L0,character(0)) || identical(TL0,character(0)) || is.na(L0[i]) || is.na(TL0[i]) || L0[i] == "" || TL0[i] == "" || L0[i] == " " || TL0[i] == " ") {
+                removeNotification("no_log_apriori")
+                removeNotification("bad_log_apriori")
                 update <- 1
-                if (isTruthy(trans$LScoefs) && isTruthy(match(paste0("L",i), trans$names))) {
-                  L0[i] <- trans$LScoefs[match(paste0("L",i), trans$names),1]
-                  TL0[i] <- trans$LScoefs[match(paste0("TauL",i), trans$names),1]
-                  eL0[i] <- abs(as.numeric(trans$LScoefs[match(paste0("L",i), trans$names),2]))
-                  eTL0[i] <- abs(as.numeric(trans$LScoefs[match(paste0("TauL",i), trans$names),2]))
-                  TL0[i] <- ifelse(as.numeric(TL0[i]) - 10*as.numeric(eTL0[i]) <= 0, as.numeric(TL0[i])*10, TL0[i])
+                ap <- aprioriGet("L", logas, i)
+                if (isTruthy(ap)) {
+                  L0[i] <- ap$amp
+                  TL0[i] <- ap$tau
+                  eL0[i] <- ap$eamp
+                  eTL0[i] <- ap$etau
+                  if (input$fitType == 2) {
+                    eTL0[i] <- min(as.numeric(eTL0[i]), as.numeric(TL0[i])/10)
+                  }
                 } else {
                   if (input$tunits == 1) {
-                    span <- 3 * 365
-                    sample <- 1/12 * info$sampling*365.25
-                    forward <- 1 * 365
+                    span <- 3 * daysInYear
                   } else if (input$tunits == 2) {
-                    span <- 3 * 365/7
-                    forward <- 1 * 365/7
-                    sample <- 1/12 * info$sampling*365.25/7
+                    span <- 3 * daysInYear/7
                   } else if (input$tunits == 3) {
                     span <- 3
-                    forward <- 1
-                    sample <- 1/12 * info$sampling*365.25
                   }
-                  if (length(trans$x[trans$x > as.numeric(refl) + 3*sample & trans$x <= as.numeric(refl) + span]) > 0 && length(trans$x[trans$x > as.numeric(refl) & trans$x < as.numeric(refl) + 3*sample]) > 0) {
-                    apriori_x_before <- trans$x[trans$x < as.numeric(refl)]
-                    apriori_y_before <- trans$y[trans$x < as.numeric(refl)]
-                    apriori_y_after <- trans$y[trans$x > as.numeric(refl) & trans$x <= as.numeric(refl) + span]
-                    apriori_x_after <- trans$x[trans$x > as.numeric(refl) & trans$x <= as.numeric(refl) + span] - as.numeric(refl)
-                    if (length(apriori_x_before) > 3) {
-                      fitBefore <- lm(apriori_y_before ~ apriori_x_before)
-                      trendBefore <- fitBefore$coef[2]
-                    } else {
-                      trendBefore <- 0
-                    }
-                    flat <- apriori_y_after - apriori_x_after * trendBefore
-                    convex <- lm(flat ~ poly(apriori_x_after, 2))
-                    coeff <- 0
-                    if (convex$coef[3] < 0) {
-                      coeff <- -1
-                    } else if (convex$coef[3] >= 0) {
-                      coeff <- 1
-                    }
-                    flat <- coeff * flat - min(coeff * flat) + 0.0000000000001
-                    forward <- apriori_x_after[which.min(abs(apriori_x_after - span))]
-                    if (length(apriori_x_after[apriori_x_after < sample]) > 0) {
-                      x0 <- apriori_x_after[apriori_x_after < sample]
-                      y0 <- flat[apriori_x_after < sample]
-                    } else if (length(apriori_x_after[apriori_x_after < 2*sample]) > 0) {
-                      x0 <- apriori_x_after[apriori_x_after < 2*sample]
-                      y0 <- flat[apriori_x_after < 2*sample]
-                    } else if (length(apriori_x_after[apriori_x_after < 3*sample]) > 0) {
-                      x0 <- apriori_x_after[apriori_x_after < 3*sample]
-                      y0 <- flat[apriori_x_after < 3*sample]
-                    } else {
-                      x0 <- 0
-                      y0 <- 0
-                      showNotification(HTML("Not enough data to guess the a priori values of the logarithmic decay.<br>The a priori values must be provided to continue."), action = NULL, duration = 10, closeButton = T, id = "no_logarithmic", type = "warning", session = getDefaultReactiveDomain())
-                    }
-                    x1 <- apriori_x_after[apriori_x_after > forward - sample & apriori_x_after <= forward]
-                    y1 <- flat[apriori_x_after > forward - sample & apriori_x_after <= forward]
-                    L0[i] <- coeff * (mean(y0) - mean(y1))
-                    sampling_tauL <- function(x) {
-                      if (length(apriori_x_after[apriori_x_after > (span/x) - sample & apriori_x_after < span/x]) > 3) {
-                        mean(apriori_x_after[apriori_x_after > (span/x) - sample & apriori_x_after < span/x])/(exp(mean(flat[apriori_x_after > (span/x) - sample & apriori_x_after < span/x])/as.numeric(L0[i])) - 1)
-                      } else {
-                        NA
+                  redo <- T
+                  onEdge <- F
+                  while(redo) {
+                    redo <- F
+                    ap <- aprioriEstimate("L", logas, i, x, y, yap, span)
+                    if (isTruthy(ap)) {
+                      L0[i] <- ap$amp
+                      TL0[i] <- ap$tau
+                      if (input$fitType == 2) {
+                        eL0[i] <- 3 * ap$eamp
+                        eTL0[i] <- 3 * ap$etau
                       }
+                      if (ap$edge) {
+                        if (onEdge == T) {
+                          showNotification(HTML(paste0("The a priori decay time of the logarithmic decay #", i, " is at the bound of the search range.<br>Check the initial values before trusting the fit.")), action = NULL, duration = 10, closeButton = T, id = "bad_log_apriori", type = "warning", session = getDefaultReactiveDomain())
+                        } else {
+                          span <- span * 2
+                          redo <- T
+                          onEdge <- T
+                        }
+                      }
+                    } else {
+                      showNotification(HTML("Not enough data to obtain the a priori values of the logarithmic decay.<br>The a priori values must be provided to continue."), action = NULL, duration = 10, closeButton = T, id = "no_log_apriori", type = "warning", session = getDefaultReactiveDomain())
                     }
-                    tl <- sapply(3:8, function(x) sampling_tauL(x = x))
-                    if (!isTruthy(tl)) {
-                      tl <- 0
-                    }
-                    TL0[i] <- median(unlist(tl), na.rm = T) * coeff / 50
-                    if (!isTruthy(TL0[i]) || as.numeric(TL0[i]) < 0) {
-                      TL0[i] <- abs(as.numeric(TL0[i]))
-                    }
-                    if (input$fitType == 2) {
-                      eL0[i] <- sd(y1)
-                      eTL0[i] <- sd(unlist(tl), na.rm = T)
-                    }
-                  } else {
-                    showNotification(HTML("Not enough data to guess the a priori values of the logarithmic decay.<br>The a priori values must be provided to continue."), action = NULL, duration = 10, closeButton = T, id = "no_logarithmic", type = "warning", session = getDefaultReactiveDomain())
                   }
                 }
               }
@@ -18851,6 +18817,241 @@ server <- function(input,output,session) {
       yf <- trans$fullModel[[paste0("y", tab)]]
     }
     if (length(yf) > 0 && any(is.finite(yf))) list(x = trans$fullModel$x, y = yf) else list(x = x_obs, y = y_obs)
+  }
+  #
+  decaySetup <- function(x, y, sy, t0, span, steps) {
+    # setting the pre/post window of the event
+    pre <- x >= t0 - span & x < t0
+    post <- x > t0 & x <= t0 + span
+    if (sum(post) < 10) {
+      return(NULL)
+    }
+    sw <- 1/sy
+    if (any(!is.finite(sw))) {
+      sw <- rep(1, length(x))
+    }
+    # pre-event rate
+    rate <- 0
+    sp <- steps[steps > t0 - span & steps < t0]
+    if (sum(pre) > length(sp) + 3) {
+      rate <- unname(lm.wfit(cbind(1, x[pre], outer(x[pre], sp, ">") + 0), y[pre], sw[pre]^2)$coefficients[2])
+    }
+    # weighted detrended post-event window
+    dt <- x[post] - t0
+    yc <- (y[post] - rate*dt) * sw[post]
+    # orthonormal basis of the weighted nuisance columns: intercept + a step for each offset inside the window
+    sa <- steps[steps > t0 & steps <= t0 + span]
+    q <- qr(cbind(1, outer(x[post], sa, ">") + 0) * sw[post])
+    Q <- qr.Q(q)[, seq_len(q$rank), drop = F]
+    yc <- c(yc - Q %*% crossprod(Q, yc))
+    # log-spaced grid of decay times
+    taus <- exp(seq(log(info$sampling), log(max(dt)), length.out = 200))
+    list(dt = dt, sw = sw[post], Q = Q, yc = yc, taus = taus, dof = length(dt) - q$rank)
+  }
+  # weighted decay sample for each decay time of the grid, without the nuisance columns
+  decayBasis <- function(s, type) {
+    if (type == "E") {
+      B <- exp(-outer(s$dt, s$taus, "/")) - 1
+    } else {
+      B <- log1p(outer(s$dt, 1/s$taus))
+    }
+    B <- B * s$sw
+    B - s$Q %*% crossprod(s$Q, B)
+  }
+  # a priori amplitude and decay time of a single decay at t0
+  decayApriori <- function(x, y, sy, t0, type, span, steps) {
+    s <- decaySetup(x, y, sy, t0, span, steps)
+    if (is.null(s)) {
+      return(NULL)
+    }
+    Bc <- decayBasis(s, type)
+    sbb <- colSums(Bc^2) # weighted variance of each sampled decay
+    sby <- colSums(Bc*s$yc) # weighted covariance of window and sampled decay
+    rss <- sum(s$yc^2) - sby^2/sbb # sum of squared weighted residuals per decay
+    best <- which.min(rss)
+    s2 <- rss[best]/(s$dof - 2) # variance factor of best decay
+    inside <- s$taus[rss - rss[best] <= s2] # decays inside variance factor
+    etau <- max(diff(range(inside))/2, s$taus[best] - s$taus[max(best - 1, 1)])
+    list(amp = sby[best]/sbb[best], tau = s$taus[best], eamp = sqrt(s2/sbb[best]), etau = etau, edge = best == 1 || best == length(s$taus))
+  }
+  decayApriori2 <- function(x, y, sy, t0, types, span, steps) {
+    s <- decaySetup(x, y, sy, t0, span, steps)
+    if (is.null(s)) {
+      return(NULL)
+    }
+    B1 <- decayBasis(s, types[1])
+    B2 <- decayBasis(s, types[2])
+    G11 <- colSums(B1^2)
+    G22 <- colSums(B2^2)
+    G12 <- crossprod(B1, B2)
+    b1 <- c(crossprod(B1, s$yc))
+    b2 <- c(crossprod(B2, s$yc))
+    det <- outer(G11, G22) - G12^2
+    # sum of squared weighted residuals for each pair of decay times
+    rss <- sum(s$yc^2) - (outer(b1^2, G22) + outer(G11, b2^2) - 2*outer(b1, b2)*G12)/det
+    rss[!is.finite(rss) | det <= 1e-8*outer(G11, G22)] <- Inf # (almost) identical decays
+    if (types[1] == types[2]) {
+      rss[lower.tri(rss, diag = T)] <- Inf # same type: the first decay time is shorter than the second
+    }
+    if (all(is.infinite(rss))) {
+      return(NULL)
+    }
+    best <- arrayInd(which.min(rss), dim(rss))
+    i <- best[1]
+    j <- best[2]
+    Ginv <- solve(matrix(c(G11[i], G12[i,j], G12[i,j], G22[j]), 2))
+    amp <- c(Ginv %*% c(b1[i], b2[j]))
+    s2 <- rss[i,j]/(s$dof - 4) # variance factor of the best pair
+    # decay time uncertainties from the RSS profile of each decay time (delta chi2 = 1)
+    in1 <- s$taus[apply(rss, 1, min) - rss[i,j] <= s2]
+    in2 <- s$taus[apply(rss, 2, min) - rss[i,j] <= s2]
+    etau1 <- max(diff(range(in1))/2, s$taus[i] - s$taus[max(i - 1, 1)])
+    etau2 <- max(diff(range(in2))/2, s$taus[j] - s$taus[max(j - 1, 1)])
+    edge <- any(best %in% c(1, length(s$taus)))
+    # separable decays: distinct decay times for the same type, and amplitudes that do not cancel each other
+    signal <- sqrt(max(amp[1]^2*G11[i] + amp[2]^2*G22[j] + 2*amp[1]*amp[2]*G12[i,j], 0))
+    cancel <- signal < 0.1*(abs(amp[1])*sqrt(G11[i]) + abs(amp[2])*sqrt(G22[j]))
+    distinct <- types[1] != types[2] || s$taus[j]/s$taus[i] >= 3
+    list(decays = list(list(amp = amp[1], tau = s$taus[i], eamp = sqrt(s2*Ginv[1,1]), etau = etau1, edge = edge),
+                       list(amp = amp[2], tau = s$taus[j], eamp = sqrt(s2*Ginv[2,2]), etau = etau2, edge = edge)),
+         reliable = distinct && !cancel)
+  }
+  #
+  decayEpochs <- function(type) {
+    if (!(c(E = "Exponential", L = "Logarithmic")[[type]] %in% input$model)) {
+      return(numeric(0))
+    }
+    suppressWarnings(as.numeric(trimws(unlist(strsplit(if (type == "E") inputs$ExponenRef else inputs$LogariRef, split = ",")))))
+  }
+  #
+  decayConfig <- function(epoch) {
+    paste0("E", sum(decayEpochs("E") == epoch, na.rm = T), "L", sum(decayEpochs("L") == epoch, na.rm = T))
+  }
+  #
+  aprioriField <- function(type, i) {
+    refs <- unlist(strsplit(if (type == "E") inputs$ExponenRef else inputs$LogariRef, split = ","))
+    amps <- unlist(strsplit(if (type == "E") inputs$E0 else inputs$L0, split = ","))
+    taus <- unlist(strsplit(if (type == "E") inputs$TE0 else inputs$TL0, split = ","))
+    if (length(amps) != length(refs) || length(taus) != length(refs)) {
+      return(NULL)
+    }
+    amp <- suppressWarnings(as.numeric(amps[i]))
+    tau <- suppressWarnings(as.numeric(taus[i]))
+    if (!is.finite(amp) || !is.finite(tau) || tau <= 0) {
+      return(NULL)
+    }
+    list(amp = amp, tau = tau)
+  }
+  #
+  aprioriEstimate <- function(type, refs, i, x, y, yres, span) {
+    key <- decayKey(refs, i)
+    t0 <- key[["epoch"]]
+    # the residuals of the previous fit are used only if that fit did not include decays at this epoch
+    if (t0 %in% trans$aprioriFitted) {
+      yuse <- y
+    } else {
+      yuse <- yres
+    }
+    # offsets other than the one at the decay epoch are considered
+    steps <- numeric(0)
+    if ("Offset" %in% input$model) {
+      steps <- suppressWarnings(as.numeric(trans$offsetEpochs))
+      steps <- steps[is.finite(steps) & steps != t0]
+    }
+    nE <- sum(decayEpochs("E") == t0, na.rm = T)
+    nL <- sum(decayEpochs("L") == t0, na.rm = T)
+    if (nE + nL == 1) {
+      return(decayApriori(x, yuse, trans$sy, t0, type, span, steps))
+    }
+    if (nE + nL > 2) {
+      showNotification(HTML(paste0("The a priori values of more than two decays at the same epoch (", t0, ") cannot be estimated.<br>The a priori values must be provided to continue.")), action = NULL, duration = 10, closeButton = T, id = "bad_joint_decay", type = "error", session = getDefaultReactiveDomain())
+      req(info$stop)
+    }
+    # other decay at the same epoch: if its a priori values are known (provided by the user or from the table),
+    # it is removed from the series and this decay is estimated alone
+    iE <- which(decayEpochs("E") == t0)
+    iL <- which(decayEpochs("L") == t0)
+    other <- data.frame(type = c(rep("E", length(iE)), rep("L", length(iL))), i = c(iE, iL))
+    other <- other[!(other$type == type & other$i == i),]
+    known <- aprioriField(other$type, other$i)
+    if (is.null(known)) {
+      known <- aprioriGet(other$type, unlist(strsplit(if (other$type == "E") inputs$ExponenRef else inputs$LogariRef, split = ",")), other$i)
+    }
+    if (isTruthy(known)) {
+      dt <- pmax(x - t0, 0)
+      if (other$type == "E") {
+        yknown <- known$amp*(exp(-dt/known$tau) - 1)
+      } else {
+        yknown <- known$amp*log1p(dt/known$tau)
+      }
+      return(decayApriori(x, yuse - yknown, trans$sy, t0, type, span, steps))
+    }
+    types <- c(rep("E", nE), rep("L", nL))
+    ap <- decayApriori2(x, yuse, trans$sy, t0, types, span, steps)
+    if (is.null(ap)) {
+      return(NULL)
+    }
+    if (!ap$reliable) {
+      showNotification(HTML(paste0("The two decays at epoch ", t0, " cannot be separated (too similar or cancelling each other).<br>Remove one decay or provide the a priori values to continue.")), action = NULL, duration = 10, closeButton = T, id = "bad_joint_decay", type = "error", session = getDefaultReactiveDomain())
+      req(info$stop)
+    }
+    if (nE == 1 && nL == 1) {
+      ap$decays[[match(type, types)]]
+    } else {
+      ap$decays[[key[["n"]]]]
+    }
+  }
+  #
+  # Look-up table of a priori decay values: tab, tunits, epoch, config, n, amp, tau, eamp, etau
+  decayKey <- function(refs, i) {
+    epochs <- suppressWarnings(as.numeric(trimws(refs)))
+    c(epoch = epochs[i], n = sum(epochs[seq_len(i)] == epochs[i], na.rm = T))
+  }
+  aprioriGet <- function(type, refs, i) {
+    tb <- trans[[paste0("apriori", type)]]
+    key <- decayKey(refs, i)
+    if (is.null(tb) || is.na(key[["epoch"]])) {
+      return(NULL)
+    }
+    r <- which(tb$tab == input$tab & tb$tunits == input$tunits & tb$epoch == key[["epoch"]] & tb$config == decayConfig(key[["epoch"]]) & tb$n == key[["n"]])
+    if (length(r) == 0) {
+      return(NULL)
+    }
+    tb[r[1],]
+  }
+  # est, err: fitted values and errors named E1, TauE1, L1, TauL1, ... (the index is the position in the epoch list)
+  aprioriPut <- function(est, err) {
+    # epochs of the decays included in this fit: its residuals do not contain these decays anymore
+    trans$aprioriFitted <- unique(c(decayEpochs("E"), decayEpochs("L")))
+    for (type in c("E", "L")) {
+      refs <- unlist(strsplit(if (type == "E") inputs$ExponenRef else inputs$LogariRef, split = ","))
+      tb <- trans[[paste0("apriori", type)]]
+      if (!(c(E = "Exponential", L = "Logarithmic")[[type]] %in% input$model) || length(refs) == 0) {
+        # successful fit without this decay type: forget its a priori values for this component
+        if (!is.null(tb)) {
+          trans[[paste0("apriori", type)]] <- tb[tb$tab != input$tab,]
+        }
+        next
+      }
+      for (i in seq_along(refs)) {
+        amp <- paste0(type, i)
+        tau <- paste0("Tau", type, i)
+        key <- decayKey(refs, i)
+        if (is.na(key[["epoch"]]) || !all(c(amp, tau) %in% names(est))) {
+          next
+        }
+        values <- c(est[[amp]], est[[tau]], abs(err[[amp]]), abs(err[[tau]]))
+        if (!all(is.finite(values))) {
+          next
+        }
+        config <- decayConfig(key[["epoch"]])
+        if (!is.null(tb)) {
+          tb <- tb[!(tb$tab == input$tab & tb$tunits == input$tunits & tb$epoch == key[["epoch"]] & tb$config == config & tb$n == key[["n"]]),]
+        }
+        tb <- rbind(tb, data.frame(tab = input$tab, tunits = input$tunits, epoch = key[["epoch"]], config = config, n = key[["n"]], amp = values[1], tau = values[2], eamp = values[3], etau = values[4]))
+      }
+      trans[[paste0("apriori", type)]] <- tb
+    }
   }
 }
 
