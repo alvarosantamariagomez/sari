@@ -8598,29 +8598,29 @@ server <- function(input,output,session) {
     if (input$server1 == "RENAG") {
       updateSelectizeInput(session, inputId = "product1", choices = list("UGA"), selected = "UGA")
     } else if (input$server1 == "FORMATERRE") {
-      updateSelectizeInput(session, inputId = "product1", choices = list("SPOTGINS", "UGA", "IGS20", "ENS"), selected = "")
+      updateSelectizeInput(session, inputId = "product1", choices = list("SPOTGINS", "UGA", "IGS20", "ENS"), selected = "", options = list(placeholder = "Available products", onInitialize = I('function() { this.setValue(""); }')), server = T)
     } else if (input$server1 == "IGS") {
       updateSelectizeInput(session, inputId = "product1", choices = list("IGS20"), selected = "IGS20")
     } else if (input$server1 == "EUREF") {
       updateSelectizeInput(session, inputId = "product1", choices = list("IGc20"), selected = "IGc20")
     } else if (input$server1 == "EPOS") {
-      updateSelectizeInput(session, inputId = "product1", choices = list("INGV", "ROB-EUREF", "SGO-EPND", "UGA-CNRS"), selected = "")
+      updateSelectizeInput(session, inputId = "product1", choices = list("INGV", "ROB-EUREF", "SGO-EPND", "UGA-CNRS"), selected = "", options = list(placeholder = "Available products", onInitialize = I('function() { this.setValue(""); }')), server = T)
     } else if (input$server1 == "NGL") {
-      updateSelectizeInput(session, inputId = "product1", choices = list("IGS20", "IGS14", "RAPID"), selected = "")
+      updateSelectizeInput(session, inputId = "product1", choices = list("IGS20", "IGS14", "RAPID"), selected = "", options = list(placeholder = "Available products", onInitialize = I('function() { this.setValue(""); }')), server = T)
     } else if (input$server1 == "JPL") {
       updateSelectizeInput(session, inputId = "product1", choices = list("REPRO2018A"), selected = "REPRO2018A")
     } else if (input$server1 == "EOSTLS") {
-      updateSelectizeInput(session, inputId = "product1", choices = list("ATMIB", "ATMIB(d)", "ATMMO(o)", "ECCO(o)", "ECCO2", "ERA5IB", "ERA5IB(d)", "ERA5TUGO", "ERA5TUGO(d)", "ERA5HYD", "ERA5HYD(d)", "ERA5LAND", "GRACE", "GLDAS2", "GLDAS2(d)", "GLORYS(o)", "MERRA2ATM", "MERRA2ATM(d)", "MERRA2HYD", "MERRA2HYD(d)"), selected = "")
+      updateSelectizeInput(session, inputId = "product1", choices = list("ATMIB", "ATMIB(d)", "ATMMO(o)", "ECCO(o)", "ECCO2", "ERA5IB", "ERA5IB(d)", "ERA5TUGO", "ERA5TUGO(d)", "ERA5HYD", "ERA5HYD(d)", "ERA5LAND", "GRACE", "GLDAS2", "GLDAS2(d)", "GLORYS(o)", "MERRA2ATM", "MERRA2ATM(d)", "MERRA2HYD", "MERRA2HYD(d)"), selected = "", options = list(placeholder = "Available products", onInitialize = I('function() { this.setValue(""); }')), server = T)
     } else if (input$server1 == "SONEL") {
       updateSelectizeInput(session, inputId = "product1", choices = list("ULR7A"), selected = "ULR7A")
     } else if (input$server1 == "SIRGAS") {
       updateSelectizeInput(session, inputId = "product1", choices = list("IGB14"), selected = "IGB14")
     } else if (input$server1 == "EARTHSCOPE") {
-      updateSelectizeInput(session, inputId = "product1", choices = list("CWU", "PBO", "NMT"), selected = "")
+      updateSelectizeInput(session, inputId = "product1", choices = list("CWU", "PBO", "NMT"), selected = "", options = list(placeholder = "Available products", onInitialize = I('function() { this.setValue(""); }')), server = T)
     } else if (input$server1 == "PSMSL") {
       updateSelectizeInput(session, inputId = "product1", choices = list("RLR"), selected = "RLR")
     } else if (input$server1 == "DORIS") {
-      updateSelectizeInput(session, inputId = "product1", choices = list("ESA", "GOP", "GRG", "GSC", "IDS", "IGN"), selected = "")
+      updateSelectizeInput(session, inputId = "product1", choices = list("ESA", "GOP", "GRG", "GSC", "IDS", "IGN"), selected = "", options = list(placeholder = "Available products", onInitialize = I('function() { this.setValue(""); }')), server = T)
     }
     updateSelectizeInput(session, inputId = "station1", choices = character(0), selected = "", options = list(placeholder = character(0)), server = F)
   })
@@ -8631,29 +8631,29 @@ server <- function(input,output,session) {
     if (input$server2 == "RENAG") {
       updateSelectizeInput(session, inputId = "product2", choices = list("UGA"), selected = "UGA")
     } else if (input$server2 == "FORMATERRE") {
-      updateSelectizeInput(session, inputId = "product2", choices = list("SPOTGINS", "UGA", "IGS20", "ENS"), selected = "")
+      updateSelectizeInput(session, inputId = "product2", choices = list("SPOTGINS", "UGA", "IGS20", "ENS"), selected = "", options = list(placeholder = "Available products", onInitialize = I('function() { this.setValue(""); }')), server = T)
     } else if (input$server2 == "IGS") {
       updateSelectizeInput(session, inputId = "product2", choices = list("IGS20"), selected = "IGS20")
     } else if (input$server2 == "EUREF") {
       updateSelectizeInput(session, inputId = "product2", choices = list("IGc20"), selected = "IGc20")
     } else if (input$server2 == "EPOS") {
-      updateSelectizeInput(session, inputId = "product2", choices = list("INGV", "ROB-EUREF", "SGO-EPND", "UGA-CNRS"), selected = "")
+      updateSelectizeInput(session, inputId = "product2", choices = list("INGV", "ROB-EUREF", "SGO-EPND", "UGA-CNRS"), selected = "", options = list(placeholder = "Available products", onInitialize = I('function() { this.setValue(""); }')), server = T)
     } else if (input$server2 == "NGL") {
-      updateSelectizeInput(session, inputId = "product2", choices = list("IGS20", "IGS14", "RAPID"), selected = "")
+      updateSelectizeInput(session, inputId = "product2", choices = list("IGS20", "IGS14", "RAPID"), selected = "", options = list(placeholder = "Available products", onInitialize = I('function() { this.setValue(""); }')), server = T)
     } else if (input$server2 == "JPL") {
       updateSelectizeInput(session, inputId = "product2", choices = list("REPRO2018A"), selected = "REPRO2018A")
     } else if (input$server2 == "EOSTLS") {
-      updateSelectizeInput(session, inputId = "product2", choices = list("ATMIB", "ATMIB(d)", "ATMMO(o)", "ECCO(o)", "ECCO2", "ERA5IB", "ERA5IB(d)", "ERA5TUGO", "ERA5TUGO(d)", "ERA5HYD", "ERA5HYD(d)", "ERA5LAND", "GRACE", "GLDAS2", "GLDAS2(d)", "GLORYS(o)", "MERRA2ATM", "MERRA2ATM(d)", "MERRA2HYD", "MERRA2HYD(d)"), selected = "", options = list(maxItems = 12))
+      updateSelectizeInput(session, inputId = "product2", choices = list("ATMIB", "ATMIB(d)", "ATMMO(o)", "ECCO(o)", "ECCO2", "ERA5IB", "ERA5IB(d)", "ERA5TUGO", "ERA5TUGO(d)", "ERA5HYD", "ERA5HYD(d)", "ERA5LAND", "GRACE", "GLDAS2", "GLDAS2(d)", "GLORYS(o)", "MERRA2ATM", "MERRA2ATM(d)", "MERRA2HYD", "MERRA2HYD(d)"), selected = "", options = list(placeholder = "Available products", onInitialize = I('function() { this.setValue(""); }')), server = T)
     } else if (input$server2 == "SONEL") {
       updateSelectizeInput(session, inputId = "product2", choices = list("ULR7A"), selected = "ULR7A")
     } else if (input$server2 == "SIRGAS") {
       updateSelectizeInput(session, inputId = "product2", choices = list("IGB14"), selected = "IGB14")
     } else if (input$server2 == "EARTHSCOPE") {
-      updateSelectizeInput(session, inputId = "product2", choices = list("CWU", "PBO", "NMT"), selected = "")
+      updateSelectizeInput(session, inputId = "product2", choices = list("CWU", "PBO", "NMT"), selected = "", options = list(placeholder = "Available products", onInitialize = I('function() { this.setValue(""); }')), server = T)
     } else if (input$server2 == "PSMSL") {
       updateSelectizeInput(session, inputId = "product2", choices = list("RLR"), selected = "RLR")
     } else if (input$server2 == "DORIS") {
-      updateSelectizeInput(session, inputId = "product2", choices = list("ESA", "GOP", "GRG", "GSC", "IDS", "IGN"), selected = "")
+      updateSelectizeInput(session, inputId = "product2", choices = list("ESA", "GOP", "GRG", "GSC", "IDS", "IGN"), selected = "", options = list(placeholder = "Available products", onInitialize = I('function() { this.setValue(""); }')), server = T)
     }
     updateSelectizeInput(session, inputId = "station2", choices = character(0), selected = "", options = list(placeholder = character(0)), server = F)
     if (input$server2 != "") {
