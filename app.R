@@ -4824,32 +4824,33 @@ server <- function(input,output,session) {
                        apriori <- as.numeric(m$apriori)
                        unc_ini <- as.numeric(m$error)^2
                        # Measurement function
-                       FFfunction <- function(x,k) {
-                         e <- matrix(0, nrow = k, ncol = length(x))
-                         e[k,] <- x
-                         x <- trans$x
+                       x_kf <- x
+                       FFfunction <- function(x, k) {
                          if (k == 1) {
-                           obs <- e[1,1]
-                         } else {
-                           obs <- eval(parse(text = model_kf))
+                           return(if (is.matrix(x)) x[,1] else x[1])
                          }
-                         c(obs)
+                         e <- if (is.matrix(x)) x else matrix(x, nrow = 1)
+                         as.numeric(eval(ff_expr, list(e = e, x = x_kf, k = k)))
                        }
                        # State transition
                        if ("Linear" %in% input$model && !is.na(as.numeric(input$TrendDev)) && as.numeric(input$TrendDev) > 0) {
                          model_kf <- m$model_kf_inst
                          GGfunction <- function(x, k) {
-                           if (k != 1) {
-                             x[1] <- x[1] + x[2] * (trans$x[k] - trans$x[k - 1])
+                           if (is.matrix(x)) {
+                             if (k != 1) x[,1] <- x[,1] + x[,2] * (x_kf[k] - x_kf[k - 1])
+                             return(t(x))
                            }
+                           if (k != 1) x[1] <- x[1] + x[2] * (x_kf[k] - x_kf[k - 1])
                            c(x)
                          }
                        } else {
                          model_kf <- m$model_kf_mean
                          GGfunction <- function(x, k) {
-                           c(x)
+                           if (is.matrix(x)) t(x) else c(x)
                          }
                        }
+                       # parsing the KF model
+                       ff_expr <- parse(text = gsub("e[k,", "e[,", model_kf, fixed = T))[[1]]
                        start.time <- Sys.time()
                        # likelihood optimization function
                        llikss <- function(x, data) {
@@ -4953,10 +4954,7 @@ server <- function(input,output,session) {
                            if (!inherits(kfs,"try-error") && !is.null(kfs)) {
                              # extract estimated state errors
                              varcov_kfs <- dlmSvd2var(kfs$U.S, kfs$D.S)
-                             kfs_unc <- matrix(data = 0, nrow = nrow(kfs$s) - 1, ncol = ncol(kfs$s))
-                             for (component in seq_len(ncol(kfs$s))) {
-                               kfs_unc[,component] <- unlist(sapply(varcov_kfs[2:length(varcov_kfs)], function(x) diag(x)[component]))
-                             }
+                             kfs_unc <- t(vapply(varcov_kfs[-1], diag, numeric(ncol(kfs$s))))
                              if (any(kfs_unc < 0)) {
                                kfs_unc[kfs_unc < 0] <- NA
                                showNotification(HTML("Negative estimated state variances were found and changed to NA.<br>Something went wrong with the EKF fit."), action = NULL, duration = 15, closeButton = T, id = "bad_variance", type = "warning", session = getDefaultReactiveDomain())
@@ -4987,10 +4985,7 @@ server <- function(input,output,session) {
                            kfs <- try(UKFsmooth(kf, GGfunction = GGfunction), silent = F)
                            if (!inherits(kfs,"try-error") && !is.null(kfs)) {
                              # extract estimated state errors
-                             kfs_unc <- matrix(data = 0, nrow = nrow(kfs$s) - 1, ncol = ncol(kfs$s))
-                             for (component in seq_len(ncol(kfs$s))) {
-                               kfs_unc[,component] <- unlist(sapply(kfs$S[2:length(kfs$S)], function(x) diag(x)[component]))
-                             }
+                             kfs_unc <- t(vapply(kfs$S[-1], diag, numeric(ncol(kfs$s))))
                              if (any(kfs_unc < 0)) {
                                kfs_unc[kfs_unc < 0] <- NA
                                showNotification(HTML("Negative estimated state variances were found and changed to NA.<br>Something went wrong with the UKF fit."), action = NULL, duration = 15, closeButton = T, id = "bad_variance", type = "warning", session = getDefaultReactiveDomain())
@@ -5015,11 +5010,17 @@ server <- function(input,output,session) {
                          info$run <- T
                          e <- kfs$s[2:nrow(kfs$s),]
                          # save KF fit
-                         if ("Linear" %in% input$model && !is.na(as.numeric(input$TrendDev)) && as.numeric(input$TrendDev) > 0) {
-                           trans$mod <- sapply(1:length(x), function(k) if (k == 1) { e[1,1] } else { eval(parse(text = sub("+ e[k,2]*(x[k] - x[k-1])", "", model_kf, fixed = T))) })
-                         } else {
-                           trans$mod <- sapply(1:length(x), function(k) eval(parse(text = model_kf)) )
+                         inst <- "Linear" %in% input$model && !is.na(as.numeric(input$TrendDev)) && as.numeric(input$TrendDev) > 0
+                         mod_txt <- if (inst) sub("+ e[k,2]*(x[k] - x[k-1])", "", model_kf, fixed = T) else model_kf
+                         mod_txt <- gsub("x[k]", "x", gsub("e[k,", "e[,", mod_txt, fixed = T), fixed = T)
+                         if (grepl("[k", mod_txt, fixed = T)) {
+                           showNotification(HTML("Unable to build the KF model series.<br>Unexpected model term."), action = NULL, duration = 10, closeButton = T, id = "bad_kf", type = "error", session = getDefaultReactiveDomain())
+                           info$run <- F
+                           req(info$stop)
                          }
+                         trans$mod <- as.numeric(eval(parse(text = mod_txt)[[1]], list(e = e, x = x)))
+                         if (inst) trans$mod[1] <- e[1,1]
+                         
                          trans$mod0 <- db1[[info$db1]][[paste0("status",input$tab)]]
                          trans$mod0[which(trans$mod0)] <- trans$mod
                          trans$mod0[!db1[[info$db1]][[paste0("status",input$tab)]]] <- NA
@@ -16727,10 +16728,20 @@ server <- function(input,output,session) {
     w <- as.vector(c(kappa/(p + kappa), rep(1/(2*(p + kappa)), 2*p))) # weights of sigma points
 
     C[[1]] <- mod$C0
+    xs <- trans$x
+    sampling <- info$sampling
+    npoints <- info$points
+    taulog <- which(grepl("TauL", trans$KFnames))
+    Wd <- diag(w)
+    last_prog <- -1
 
     for (i in seq(length = nrow(y))) {
 
-      setProgress(round(i/info$points, digits = 1))
+      prog <- round(i/npoints, digits = 1)
+      if (prog != last_prog) { 
+        setProgress(prog)
+        last_prog <- prog
+      }
 
       ##time update
 
@@ -16738,7 +16749,7 @@ server <- function(input,output,session) {
       ## This is approximate for series that are irregularly sampled (excluding gaps)
       gapFactor <- 1
       if (i > 1) {
-        gapFactor <- round((trans$x[i] - trans$x[i - 1]) / info$sampling, digits = 1)
+        gapFactor <- round((xs[i] - xs[i - 1]) / sampling, digits = 1)
       }
       #compute sigma points
       if (sqrtMethod == "Cholesky") {
@@ -16748,11 +16759,11 @@ server <- function(input,output,session) {
         sigmaPlus <- t(sqrt(tmpxs$d)*tmpxs$vt)}
       sigmax <- t(m[i, ] + cbind(0, sigmaPlus, -sigmaPlus))
       #a priori state estimate
-      tmpx <- matrix(sapply(1:nrow(sigmax), function(x) GGfunction(x = sigmax[x,], k = i)), nrow = p)
+      tmpx <- GGfunction(x = sigmax, k = i)
       a[i, ] <- tcrossprod(w, tmpx)
       #a priori error covariance
       # R[[i]] <- tcrossprod(crossprod(t(tmpx - a[i, ]), diag(w)), tmpx - a[i, ]) + mod$W
-      R[[i]] <- tcrossprod(crossprod(t(tmpx - a[i, ]), diag(w)), tmpx - a[i, ]) + mod$W * gapFactor
+      R[[i]] <- tcrossprod(crossprod(t(tmpx - a[i, ]), Wd), tmpx - a[i, ]) + mod$W * gapFactor
 
       ##measurement update
 
@@ -16764,21 +16775,20 @@ server <- function(input,output,session) {
         sigmaPlus <- t(sqrt(tmpys$d)*tmpys$vt)
       }
       sigmay <- t(a[i, ] + cbind(0, sigmaPlus, -sigmaPlus))
-      taulog <- which(grepl("TauL", trans$KFnames))
       if (any(sigmay[,taulog] <= 0)) {
         showNotification(HTML("Negative values in some sigma points of the logarithmic decay rate.<br>The logarithmic decay must always be positive."), action = NULL, duration = 10, closeButton = T, id = "bad_sigmaPoints", type = "error", session = getDefaultReactiveDomain())
       }
       #predicted measurement
-      tmpy <- matrix(sapply(1:nrow(sigmay), function(x) FFfunction(x = sigmay[x,], k = i)), nrow = ym)
+      tmpy <- matrix(FFfunction(x = sigmay, k = i), nrow = ym)
       f[i, ] <- tcrossprod(w, tmpy)
       #covariance of predicted measurement
       # Qy <- tcrossprod(crossprod(t(tmpy - f[i, ]), diag(w)), tmpy - f[i, ]) + mod$V
       if (!isTruthy(mod$V[i])) {
         mod$V[i] <- mod$V[1] # ugly but necessary for running the measurement noise optimization only
       }
-      Qy <- tcrossprod(crossprod(t(tmpy - f[i, ]), diag(w)), tmpy - f[i, ]) + mod$V[i]
+      Qy <- tcrossprod(crossprod(t(tmpy - f[i, ]), Wd), tmpy - f[i, ]) + mod$V[i]
       #cross covariance between a priori state estimate and predicted measurement
-      Qxy <- tcrossprod(crossprod(t(t(sigmay) - a[i, ]), diag(w)), tmpy - f[i, ])
+      Qxy <- tcrossprod(crossprod(t(t(sigmay) - a[i, ]), Wd), tmpy - f[i, ])
 
       ##a posteriori estimates
 
@@ -16827,11 +16837,17 @@ server <- function(input,output,session) {
     S <- vector("list", length = n + 1)
 
     S[[n + 1]] <- mod$C[[n + 1]]
+    Wd <- diag(w)
+    last_prog <- -1
 
     if (n > 0)
       for (i in n:1) {
 
-        # setProgress(0.5*i/info$points + 0.5)
+        prog <- round(i/n, digits = 1)
+        if (prog != last_prog) {
+          setProgress(prog, message = "Running Kalman smoother backwards.")
+          last_prog <- prog
+        }
 
         #compute sigma points
         if (sqrtMethod == "Cholesky") {
@@ -16840,10 +16856,10 @@ server <- function(input,output,session) {
           tmpxs <- La.svd((p + kappa)*mod$C[[i]], nu = 0)
           sigmaPlus <- t(sqrt(tmpxs$d)*tmpxs$vt)}
         sigmax <- t(mod$m[i, ] + cbind(0, sigmaPlus, -sigmaPlus))
-        tmpx <- matrix(sapply(1:nrow(sigmax), function(x) GGfunction(x = sigmax[x,], k = i)), nrow = p)
+        tmpx <- GGfunction(x = sigmax, k = i)
 
         #cross covariance between a priori state estimate (at k+1) and posterior state estimate (at k)
-        Qxy <- tcrossprod(crossprod(t(t(sigmax) - mod$m[i, ]), diag(w)), tmpx - mod$a[i, ])
+        Qxy <- tcrossprod(crossprod(t(t(sigmax) - mod$m[i, ]), Wd), tmpx - mod$a[i, ])
 
         #smoother Kalman gain
         Kk <- crossprod(t(Qxy), solve(mod$R[[i]], tol = 1e-30))
@@ -16908,10 +16924,18 @@ server <- function(input,output,session) {
     tmp <- La.svd(mod$C0, nu = 0)
     U.C[[1]] <- t(tmp$vt)
     D.C[1, ] <- sqrt(tmp$d)
+    xs <- trans$x
+    sampling <- info$sampling
+    npoints <- info$points
+    last_prog <- -1
 
     for (i in seq(length = nrow(y))) {
 
-      setProgress(round(i/info$points, digits = 1))
+      prog <- round(i/npoints, digits = 1)
+      if (prog != last_prog) {
+        setProgress(prog)
+        last_prog <- prog
+      }
 
       ## Increase the process noise by a factor depending on the number of missing observations from the last one
       ## This implies the series must be sampled regularly with data gaps
@@ -16930,7 +16954,7 @@ server <- function(input,output,session) {
       sqrtVinv <- Dv.inv * svdV$vt
       gapFactor <- 1
       if (i > 1) {
-        gapFactor <- round((trans$x[i] - trans$x[i - 1]) / info$sampling, digits = 1)
+        gapFactor <- round((xs[i] - xs[i - 1]) / sampling, digits = 1)
       }
       svdW <- La.svd(mod$W * gapFactor, nu = 0)
       sqrtW <- sqrt(svdW$d) * svdW$vt
@@ -17052,13 +17076,23 @@ server <- function(input,output,session) {
     # Dw <- sqrt(svdW$d)
     # Dw.inv <- pmin(1/Dw, big)
     # sqrtWinv <- Dw.inv * svdW$vt
+    
+    xs <- trans$x
+    sampling <- info$sampling
+    last_prog <- -1
 
     if (n > 0)
       for (i in n:1) {
+        
+        prog <- round(i/n, digits = 1)
+        if (prog != last_prog) {
+          setProgress(prog, message = "Running Kalman smoother backwards.")
+          last_prog <- prog
+        }
 
         gapFactor <- 1
         if (i > 1) {
-          gapFactor <- round((trans$x[i] - trans$x[i - 1]) / info$sampling, digits = 1)
+          gapFactor <- round((xs[i] - xs[i - 1]) / sampling, digits = 1)
         }
         svdW <- La.svd(mod$W * gapFactor, nu = 0)
         Dw <- sqrt(svdW$d)
