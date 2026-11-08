@@ -12679,32 +12679,39 @@ server <- function(input,output,session) {
   })
 
   # Observe noise model ####
+  observeEvent(c(input$white, input$flicker, input$randomw, input$powerl), {
+    req(input$mle)
+    removeNotification("no_mle")
+    # removing the last noise estimate
+    if (isTruthy(trans$mle)) {
+      trans$mle <- F
+      trans$noise <- NULL
+      output$est.white <- renderUI({ NULL })
+      output$est.flicker <- renderUI({ NULL })
+      output$est.randomw <- renderUI({ NULL })
+      output$est.powerl <- renderUI({ NULL })
+      output$est.index <- renderUI({ NULL })
+      output$est.mle <- renderUI({ NULL })
+      output$est.unc <- renderUI({ NULL })
+      # updating LS trend error
+      if (isTruthy(trans$unc)) {
+        ids <- grepl("Rate",rownames(trans$LScoefs))
+        if (isTruthy(trans$LScoefs[ids,2])) {
+          trans$LScoefs[ids,2] <- trans$unc
+        }
+        if (isTruthy(trans$results$coefficients[ids,2])) {
+          trans$results$coefficients[ids,2] <- trans$unc
+          trans$results$coefficients[ids,3] <- abs(trans$results$coefficients[ids,1]) / trans$results$coefficients[ids,2]
+          trans$results$coefficients[ids,4] <- 2 * pt(abs(trans$results$coefficients[ids,3]), trans$results$df , lower.tail = F)[2]
+        }
+      }
+    }
+  })
   observeEvent(c(input$white, input$flicker, input$randomw, input$powerl, input$noise_unc, input$wiener, info$points), {
     req(input$mle)
     removeNotification("no_mle")
     removeNotification("too_long")
     removeNotification("warning_no_slope")
-    trans$noise <- NULL
-    trans$mle <- F
-    output$est.white <- renderUI({ NULL })
-    output$est.flicker <- renderUI({ NULL })
-    output$est.randomw <- renderUI({ NULL })
-    output$est.powerl <- renderUI({ NULL })
-    output$est.index <- renderUI({ NULL })
-    output$est.mle <- renderUI({ NULL })
-    output$est.unc <- renderUI({ NULL })
-    # updating LS trend error
-    if (isTruthy(trans$unc)) {
-      ids <- grepl("Rate",rownames(trans$LScoefs))
-      if (isTruthy(trans$LScoefs[ids,2])) {
-        trans$LScoefs[ids,2] <- trans$unc
-      }
-      if (isTruthy(trans$results$coefficients[ids,2])) {
-        trans$results$coefficients[ids,2] <- trans$unc
-        trans$results$coefficients[ids,3] <- abs(trans$results$coefficients[ids,1]) / trans$results$coefficients[ids,2]
-        trans$results$coefficients[ids,4] <- 2 * pt(abs(trans$results$coefficients[ids,3]), trans$results$df , lower.tail = F)[2]
-      }
-    }
     # estimating MLE duration
     if (isTruthy(input$mle)) {
       info$timeMLE <- 0
