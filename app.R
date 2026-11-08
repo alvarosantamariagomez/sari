@@ -10620,17 +10620,19 @@ server <- function(input,output,session) {
     }
     # Updating station IDs
     updateTextInput(session, inputId = "ids", value = ids_info)
-    if (input$fitType == 2 && length(trans$mod) > 0 && length(trans$res) > 0) {
-      info$run <- F
-      trans$mod <- trans$mod0 <- NULL
-      trans$res <- trans$res0 <- NULL
-      trans$kalman <- trans$kalman0 <- NULL
-      trans$kalman_unc <- trans$kalman_unc0 <- NULL
-    }
-    updateTextInput(session, "ObsError", value = "")
-    updateTextInput(session, "waveformPeriod", value = "")
-    if (isTruthy(input$correct_waveform)) {
-      updateCheckboxInput(session, inputId = "correct_waveform", value = F)
+    if (input$optionSecondary > 1 || info$last_optionSecondary > 1) {
+      if (input$fitType == 2 && length(trans$mod) > 0 && length(trans$res) > 0) {
+        info$run <- F
+        trans$mod <- trans$mod0 <- NULL
+        trans$res <- trans$res0 <- NULL
+        trans$kalman <- trans$kalman0 <- NULL
+        trans$kalman_unc <- trans$kalman_unc0 <- NULL
+      }
+      updateTextInput(session, "ObsError", value = "")
+      updateTextInput(session, "waveformPeriod", value = "")
+      if (isTruthy(input$correct_waveform)) {
+        updateCheckboxInput(session, inputId = "correct_waveform", value = F)
+      }
     }
     info$last_optionSecondary <- input$optionSecondary
     # providing remote secondary series
