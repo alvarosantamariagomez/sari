@@ -177,10 +177,9 @@ mobileDetect <- function(inputId) {
 # Disable tab click (based on https://stackoverflow.com/questions/40741691/rshiny-disabling-tabs-adding-text-to-tabs)
 css <- '
 .disabled {
-background: default !important;
 cursor: not-allowed !important;
 pointer-events: none;
-color: gray62 !important;
+color: #9e9e9e !important;
 }'
 
 # show & check plotAll popup
@@ -460,8 +459,11 @@ sariProcess$id <- paste0(Sys.getpid(), "@", Sys.info()[["nodename"]])
 # version ####
 version <- "SARI noviembre 2026"
 
+# remote servers list
+servers <- list("", "RENAG", "FORMATERRE", "SONEL", "IGS", "EUREF", "EPOS", "NGL", "JPL", "EARTHSCOPE", "SIRGAS", "DORIS", "EOSTLS", "PSMSL")
+
 # UI ####
-ui <- fluidPage(theme = shinytheme("spacelab"),
+ui <- fluidPage(theme = shinytheme("spacelab"), lang = "en",
                 mobileDetect('isMobile'),
                 useShinyjs(),
                 extendShinyjs(text = showPopup, functions = c("showPopup")),
@@ -539,7 +541,6 @@ ui <- fluidPage(theme = shinytheme("spacelab"),
                   tags$meta(name = "keywords", content = "SARI,sari,GNSS,gnss,GPS,gps,time,series,analysis"),
                   tags$meta(name = "author", content = "Alvaro Santamaria-Gomez"),
                   tags$meta(name = "viewport", content = "width=device-width, initial-scale=1.0"),
-                  tags$html(lang = "en"),
                   tags$style(HTML("
                       .help {color: #2297E6; font-weight: bold;}
                       .UIoption {color: #F5C710; font-weight: bold;}
@@ -562,6 +563,8 @@ ui <- fluidPage(theme = shinytheme("spacelab"),
                       /*.shiny-text-output { text-wrap-mode: wrap;}*/
                       #euler, #gia, #fitType { scroll-margin-top: 150px; }
                       html {scrollbar-gutter: stable;}
+                      #permanent:checked + span {color: #DF536B; font-weight: bold;}
+                      #click2collect:checked + span {color: #DF536B; font-weight: bold;}
                       ")
                   ),
                   tags$style(type = "text/css", "#inline label{ display: table-cell; text-align: left; vertical-align: middle; padding: 0px 20px;} #inline .form-group { display: table-row; padding: 0px 20px;}"),
@@ -685,7 +688,7 @@ ui <- fluidPage(theme = shinytheme("spacelab"),
                                                                                                   Activate or deactivate the series error bars with the <span class='UIoption'>use error bars</span> option.<br><br>
                                                                                                   Reduce the sampling of the series with the <span class='UIoption'>reduce sampling</span> option.<br><br>
                                                                                                   Once the series is plotted, the <span class='UIoption'>show location map</span> will show the geographic location of the station if the coordinates are known or provided.<br><br>
-                                                                                                  See more details in the </i><span class='help'>help</span> tab."))
+                                                                                                  See more details in the <span class='help'>help</span> tab."))
                                                                       ),
                                                                       div(style = "padding: 0px 0px; margin-top:-2em",
                                                                           fluidRow(
@@ -701,7 +704,7 @@ ui <- fluidPage(theme = shinytheme("spacelab"),
                                                                       ),
                                                                       fluidRow(
                                                                         column(4,
-                                                                               selectInput(inputId = "server1", label = "Input series server", choices = list("", "RENAG", "FORMATERRE", "SONEL", "IGS", "EUREF", "EPOS", "NGL", "JPL", "EARTHSCOPE", "SIRGAS", "DORIS", "EOSTLS", "PSMSL"), selected = "", multiple = F, selectize = T) |> autoCompleteOff()
+                                                                               selectInput(inputId = "server1", label = "Input series server", choices = servers, selected = "", multiple = F, selectize = T) |> autoCompleteOff()
                                                                         ),
                                                                         column(4,
                                                                                selectizeInput(inputId = "product1", label = "Product", choices = list(""), selected = "", multiple = F, options = list(maxItems = 1)) |> autoCompleteOff()
@@ -740,22 +743,24 @@ ui <- fluidPage(theme = shinytheme("spacelab"),
                                                                           condition = "input.format == 4",
                                                                           fluidRow(
                                                                             column(6,
-                                                                                   selectInput(inputId = "separator", label = "Column separation", choices = list("Blank/Tab" = 1, "Comma" = 2, "Semi-colon" = 3), selected = 1, multiple = F, selectize = T) |> autoCompleteOff()
+                                                                                   div(style = "margin-top:1.5em",
+                                                                                       selectInput(inputId = "separator", label = "Column separation", choices = list("Blank/Tab" = 1, "Comma" = 2, "Semi-colon" = 3), selected = 1, multiple = F, selectize = T) |> autoCompleteOff()
+                                                                                   )
                                                                             ),
                                                                             column(6,
-                                                                                   div(style = "font-weight: bold", "Column selection",
+                                                                                   div(style = "font-weight: bold;", "Column selection",
                                                                                        helpPopup("Enter the column number for the epochs, data and error bars in the series file.", anchor = "format")
                                                                                    ),
-                                                                                   div(style = "margin-top:-1em",
+                                                                                   div(style = "margin-top:0em",
                                                                                        fluidRow(
                                                                                          column(4,
-                                                                                                textInput(inputId = "epoch", label = "", value = "1") |> autoCompleteOff()
+                                                                                                textInput(inputId = "epoch", label = "Epoch", value = "1") |> autoCompleteOff()
                                                                                          ),
                                                                                          column(4, offset = -2,
-                                                                                                textInput(inputId = "variable", label = "", value = "2") |> autoCompleteOff()
+                                                                                                textInput(inputId = "variable", label = "Value", value = "2") |> autoCompleteOff()
                                                                                          ),
                                                                                          column(4, offset = -2,
-                                                                                                textInput(inputId = "errorBar", label = "", value = "3") |> autoCompleteOff()
+                                                                                                textInput(inputId = "errorBar", label = "Error", value = "3") |> autoCompleteOff()
                                                                                          )
                                                                                        )
                                                                                    )
@@ -794,7 +799,7 @@ ui <- fluidPage(theme = shinytheme("spacelab"),
                                                                           column(6,
                                                                                  checkboxInput(inputId = "average",
                                                                                                div("Reduce sampling",
-                                                                                                   helpPopup("This option computes the moving average of the series for a given non-overlapping time pediod.<br>
+                                                                                                   helpPopup("This option computes the average of the series for a given non-overlapping time period.<br>
                                                                                                              The new sampling period must have a value between the time series sampling and half the time series length.<br>
                                                                                                              The new sampling period must be given in the same units as the time axis of the series.<br>
                                                                                                              Expressions are allowed starting by <span class='UIoption'>=</span>,<br>
@@ -867,10 +872,10 @@ ui <- fluidPage(theme = shinytheme("spacelab"),
                                                                         column(2, style = 'padding:0px 1px 0px 10px;', align = "left",
                                                                                actionButton(inputId = "plot", label = "Plot", icon = icon("eye", class = NULL, lib = "font-awesome"), style = "font-size: small")
                                                                         ),
-                                                                        column(2, style = 'padding:0px 1px 0px 1px;', align = "left",
+                                                                        column(2, offset = 1, style = 'padding:0px 1px 0px 1px;', align = "left",
                                                                                actionButton(inputId = "reset", label = "Reset", icon = icon("trash", class = NULL, lib = "font-awesome"), style = "font-size: small; color: #F5C710; font-weight: bold")
                                                                         ),
-                                                                        column(3, style = 'padding:0px 1px 0px 1px;', align = "right",
+                                                                        column(2, style = 'padding:0px 1px 0px 1px;', align = "right",
                                                                                actionButton(inputId = "plotAll", label = "Overview", icon = icon("bars", class = NULL, lib = "font-awesome"), style = "font-size: small")
                                                                         ),
                                                                         column(2, style = 'padding:0px 1px 0px 1px;', align = "right",
@@ -981,7 +986,7 @@ ui <- fluidPage(theme = shinytheme("spacelab"),
                                                                         column(4,
                                                                                checkboxInput(inputId = "overflow",
                                                                                              div("Scrolling",
-                                                                                                 helpPopup("This options enables or disables the vertical scrolling of the left panel.<br>
+                                                                                                 helpPopup("This option enables or disables the vertical scrolling of the left panel.<br>
                                                                                                            When the scrolling is disabled, the user can take a screenshot of the full web page.", anchor = "scrolling")),
                                                                                              value = T) |> autoCompleteOff()
                                                                         )
@@ -1188,8 +1193,7 @@ ui <- fluidPage(theme = shinytheme("spacelab"),
                                                                             fluidRow(
                                                                               column(4,
                                                                                      div(style = "margin-bottom: 2em",
-                                                                                         selectInput(inputId = "server2", label = "Secondary server", choices = list("", "RENAG", "FORMATERRE", "SONEL", "IGS", "EUREF", "EPOS", "NGL", "JPL", "EARTHSCOPE", "SIRGAS", "DORIS", "EOSTLS", "PSMSL"), selected = "", multiple = F, selectize = T) |> autoCompleteOff()
-                                                                                         # selectInput(inputId = "server2", label = "Secondary server", choices = list("", "RENAG", "FORMATERRE", "SONEL", "IGS", "EPOS", "NGL", "JPL", "EARTHSCOPE", "SIRGAS", "DORIS", "EOSTLS", "PSMSL"), selected = "", multiple = F, selectize = T) |> autoCompleteOff()
+                                                                                         selectInput(inputId = "server2", label = "Secondary server", choices = servers, selected = "", multiple = F, selectize = T) |> autoCompleteOff()
                                                                                      )
                                                                               ),
                                                                               column(4,
@@ -1235,7 +1239,7 @@ ui <- fluidPage(theme = shinytheme("spacelab"),
                                                                                                 div( # dummy div to avoid sendCustomMessage to update the previous scaleFactor and the next step2 values both at the same time (maybe a bug?)
                                                                                                   textInput(inputId = "step2",
                                                                                                             div("Averaging",
-                                                                                                                helpPopup("This option computes the moving average of the secondary series for a given non-overlapping time pediod between the time series sampling and half the time series length.<br>
+                                                                                                                helpPopup("This option computes the moving average of the secondary series for a given non-overlapping time period between the time series sampling and half the time series length.<br>
                                                                                                                       The period must be given in the same units as the time axis in the series.<br>
                                                                                                                       Expressions are allowed starting by <span class='UIoption'>=</span>, as in <span class='UIoption'>=7/365.25</span>.", anchor = "notes-on-the-secondary-series")),
                                                                                                             value = "") |> autoCompleteOff()
@@ -1275,22 +1279,24 @@ ui <- fluidPage(theme = shinytheme("spacelab"),
                                                                               conditionalPanel(
                                                                                 condition = "input.format2 == 4 && output.series2 == true",
                                                                                 column(6,
-                                                                                       selectInput(inputId = "separator2", label = "Column separation", choices = list("Blank/Tab" = 1, "Comma" = 2, "Semi-colon" = 3), selected = 1, multiple = F, selectize = T) |> autoCompleteOff()
+                                                                                       div(style = "margin-top:1.5em",
+                                                                                           selectInput(inputId = "separator2", label = "Column separation", choices = list("Blank/Tab" = 1, "Comma" = 2, "Semi-colon" = 3), selected = 1, multiple = F, selectize = T) |> autoCompleteOff()
+                                                                                       )
                                                                                 ),
                                                                                 column(6,
                                                                                        div(style = "font-weight: bold", "Column selection",
-                                                                                           helpPopup("Enter the column number for the epochs, data and the errorbars, respectively, of the secondary series.", anchor = NULL)
+                                                                                           helpPopup("Enter the column number for the epochs, data and the error bars, respectively, of the secondary series.", anchor = NULL)
                                                                                        ),
-                                                                                       div(style = "margin-top:-1em",
+                                                                                       div(style = "margin-top:0em",
                                                                                            fluidRow(
                                                                                              column(4,
-                                                                                                    textInput(inputId = "epoch2", label = "", value = "1") |> autoCompleteOff()
+                                                                                                    textInput(inputId = "epoch2", label = "Epoch", value = "1") |> autoCompleteOff()
                                                                                              ),
                                                                                              column(4, offset = -2,
-                                                                                                    textInput(inputId = "variable2", label = "", value = "2") |> autoCompleteOff()
+                                                                                                    textInput(inputId = "variable2", label = "Value", value = "2") |> autoCompleteOff()
                                                                                              ),
                                                                                              column(4, offset = -2,
-                                                                                                    textInput(inputId = "errorBar2", label = "", value = "3") |> autoCompleteOff()
+                                                                                                    textInput(inputId = "errorBar2", label = "Error", value = "3") |> autoCompleteOff()
                                                                                              )
                                                                                            )
                                                                                        )
@@ -1607,7 +1613,7 @@ ui <- fluidPage(theme = shinytheme("spacelab"),
                                                                                                  div("Measurement noise",
                                                                                                      helpPopup("Enter the measurement standard deviation in the same units as the series.<br>
                                                                                                              If left empty, an approximate value will be used.", anchor = "notes-on-the-kalman-filter")),
-                                                                                                 value = "") |> autoCompleteOff()
+                                                                                                 value = "", placeholder = "auto") |> autoCompleteOff()
                                                                                 ),
                                                                                 conditionalPanel(
                                                                                   condition = "input.errorm == true",
@@ -1668,7 +1674,7 @@ ui <- fluidPage(theme = shinytheme("spacelab"),
                                                                                        textInput(inputId = "trendRef",
                                                                                                  div("Ref. epoch rate",
                                                                                                      helpPopup("Enter the reference epoch for the rate. If empty, the mean data epoch will be used.", anchor = NULL)),
-                                                                                                 value = "") |> autoCompleteOff()
+                                                                                                 value = "", placeholder = "auto") |> autoCompleteOff()
                                                                                      ),
                                                                                 column(6,
                                                                                        conditionalPanel(
@@ -1700,7 +1706,7 @@ ui <- fluidPage(theme = shinytheme("spacelab"),
                                                                                          textInput(inputId = "Intercept0",
                                                                                                    div("Initial intercept",
                                                                                                        helpPopup("Enter the initial state value for the intercept. If empty, an approximate value will be used.", anchor = "notes-on-the-kalman-filter")),
-                                                                                                   value = "") |> autoCompleteOff()
+                                                                                                   value = "", placeholder = "auto") |> autoCompleteOff()
                                                                                        )
                                                                                 ),
                                                                                 column(6,
@@ -1708,7 +1714,7 @@ ui <- fluidPage(theme = shinytheme("spacelab"),
                                                                                                  div("Initial intercept error",
                                                                                                      helpPopup("Enter the initial state uncertainty (standard deviation) for the intercept.<br>
                                                                                                              If empty, an approximate value will be used.", anchor = "notes-on-the-kalman-filter")),
-                                                                                                 value = "") |> autoCompleteOff()
+                                                                                                 value = "", placeholder = "auto") |> autoCompleteOff()
                                                                                 )
                                                                               ),
                                                                               fluidRow(
@@ -1718,7 +1724,7 @@ ui <- fluidPage(theme = shinytheme("spacelab"),
                                                                                          textInput(inputId = "Trend0",
                                                                                                    div("Initial rate",
                                                                                                        helpPopup("Enter the initial state value for the rate. If empty, an approximate value will be used.", anchor = "notes-on-the-kalman-filter")),
-                                                                                                   value = "") |> autoCompleteOff()
+                                                                                                   value = "", placeholder = "auto") |> autoCompleteOff()
                                                                                        )
                                                                                 ),
                                                                                 column(6,
@@ -1726,7 +1732,7 @@ ui <- fluidPage(theme = shinytheme("spacelab"),
                                                                                                  div("Initial rate error",
                                                                                                      helpPopup("Enter the initial state uncertainty (standard deviation) for the rate.<br>
                                                                                                              If empty, an approximate value will be used.", anchor = "notes-on-the-kalman-filter")),
-                                                                                                 value = "") |> autoCompleteOff()
+                                                                                                 value = "", placeholder = "auto") |> autoCompleteOff()
                                                                                 )
                                                                               )
                                                                             )
@@ -1784,8 +1790,8 @@ ui <- fluidPage(theme = shinytheme("spacelab"),
                                                                               column(6,
                                                                                      textInput(inputId = "periodRef",
                                                                                                div("Ref. epoch periods",
-                                                                                                   helpPopup("Enter the reference epoch for the phase of the sinusoidal periods. If empty, the mean data epoch will be used", anchor = "notes-on-the-sinusoidal-fitting")),
-                                                                                               value = "")
+                                                                                                   helpPopup("Enter the reference epoch for the phase of the sinusoidal periods. If empty, the mean data epoch will be used.", anchor = "notes-on-the-sinusoidal-fitting")),
+                                                                                               value = "", placeholder = "auto")
                                                                               ),
                                                                               conditionalPanel(
                                                                                 condition = "input.fitType == 2",
@@ -1793,7 +1799,7 @@ ui <- fluidPage(theme = shinytheme("spacelab"),
                                                                                        textInput(inputId = "S0",
                                                                                                  div("Initial amplitude",
                                                                                                      helpPopup("Enter the initial state value for both sine & cosine amplitudes. If empty, an approximate value will be used.", anchor = "notes-on-the-kalman-filter")),
-                                                                                                 value = "") |> autoCompleteOff()
+                                                                                                 value = "", placeholder = "auto") |> autoCompleteOff()
                                                                                 )
                                                                               )
                                                                             ),
@@ -1812,7 +1818,7 @@ ui <- fluidPage(theme = shinytheme("spacelab"),
                                                                                                  div("Initial amplitude error",
                                                                                                      helpPopup("Enter the initial state uncertainty (standard deviation) for sine & cosine amplitudes.<br>
                                                                                                              If empty, an approximate value will be used.", anchor = "notes-on-the-kalman-filter")),
-                                                                                                 value = "") |> autoCompleteOff()
+                                                                                                 value = "", placeholder = "auto") |> autoCompleteOff()
                                                                                 )
                                                                               ),
                                                                               tags$div(id = "inline",
@@ -1845,13 +1851,13 @@ ui <- fluidPage(theme = shinytheme("spacelab"),
                                                                                        textInput(inputId = "O0",
                                                                                                  div("Initial offset",
                                                                                                      helpPopup("Enter the initial state value for the offsets. If empty, an approximate value will be used.", anchor = "notes-on-the-kalman-filter")),
-                                                                                                 value = "") |> autoCompleteOff()
+                                                                                                 value = "", placeholder = "auto") |> autoCompleteOff()
                                                                                 ),
                                                                                 column(6,
                                                                                        textInput(inputId = "eO0",
                                                                                                  div("Initial offset error",
                                                                                                      helpPopup("Enter the initial state uncertainty (standard deviation) for the offsets. If empty, an approximate value will be used.", anchor = "notes-on-the-kalman-filter")),
-                                                                                                 value = "") |> autoCompleteOff()
+                                                                                                 value = "", placeholder = "auto") |> autoCompleteOff()
                                                                                 )
                                                                               )
                                                                             ),
@@ -1865,7 +1871,7 @@ ui <- fluidPage(theme = shinytheme("spacelab"),
                                                                                      sliderInput("segmentLength",
                                                                                                  div("Minimum segment",
                                                                                                      helpPopup("This option sets the minimum segment size given as % of the series length.", anchor = "notes-on-the-discontinuity-detection")),
-                                                                                                 min = 0.1, max = 50, value = 10, step = 1, round = 0, ticks = F, animate = F, width = NULL, sep = "", pre = NULL, post = NULL, timeFormat = NULL, timezone = NULL, dragRange = TRUE) |> autoCompleteOff()
+                                                                                                 min = 1, max = 50, value = 10, step = 1, round = 0, ticks = F, animate = F, width = NULL, sep = "", pre = NULL, post = NULL, timeFormat = NULL, timezone = NULL, dragRange = TRUE) |> autoCompleteOff()
                                                                               )
                                                                             ),
                                                                             htmlOutput("offsetFound"),
@@ -1874,8 +1880,8 @@ ui <- fluidPage(theme = shinytheme("spacelab"),
                                                                                      checkboxInput(inputId = "verif_offsets",
                                                                                                    div("Verify offsets",
                                                                                                        helpPopup("This option estimates the probability that the estimated offsets are not generated by random noise variations.<br/>
-                                                                                                               If the probability is < 95 %, offsets may be generated by random noise variations.", anchor = "notes-on-the-offset-verification"),
-                                                                                                       value = F)) |> autoCompleteOff()
+                                                                                                               If the probability is < 95 %, offsets may be generated by random noise variations.", anchor = "notes-on-the-offset-verification")),
+                                                                                                       value = F) |> autoCompleteOff()
                                                                               ),
                                                                               conditionalPanel(
                                                                                 condition = "input.verif_offsets == true",
@@ -1903,7 +1909,7 @@ ui <- fluidPage(theme = shinytheme("spacelab"),
                                                                                   column(4,
                                                                                          textInput(inputId = "verif_pl",
                                                                                                    div("Power-law",
-                                                                                                       helpPopup("Enter the stardard deviation of the expected power-law noise in the series.", anchor = "notes-on-the-offset-verification")),
+                                                                                                       helpPopup("Enter the standard deviation of the expected power-law noise in the series.", anchor = "notes-on-the-offset-verification")),
                                                                                                    value = "") |> autoCompleteOff()
                                                                                   ),
                                                                                   column(4,
@@ -1918,13 +1924,13 @@ ui <- fluidPage(theme = shinytheme("spacelab"),
                                                                                   column(4,
                                                                                          textInput(inputId = "verif_fl",
                                                                                                    div("Flicker noise",
-                                                                                                       helpPopup("Enter the stardard deviation of the expected flicker noise in the series.", anchor = "notes-on-the-offset-verification")),
+                                                                                                       helpPopup("Enter the standard deviation of the expected flicker noise in the series.", anchor = "notes-on-the-offset-verification")),
                                                                                                    value = "") |> autoCompleteOff()
                                                                                   ),
                                                                                   column(4,
                                                                                          textInput(inputId = "verif_rw",
                                                                                                    div("Random Walk",
-                                                                                                       helpPopup("Enter the stardard deviation of the expected random walk noise in the series.", anchor = "notes-on-the-offset-verification")),
+                                                                                                       helpPopup("Enter the standard deviation of the expected random walk noise in the series.", anchor = "notes-on-the-offset-verification")),
                                                                                                    value = "") |> autoCompleteOff()
                                                                                   )
                                                                                 )
@@ -1947,8 +1953,8 @@ ui <- fluidPage(theme = shinytheme("spacelab"),
                                                                                 tags$hr(style = "border-color: #333333; border-top: 1px solid #333333;")
                                                                             ),
                                                                             textInput(inputId = "ExponenRef",
-                                                                                      div("Ref. time exponential",
-                                                                                          helpPopup("Enter a comma-separated lisf of the starting epoch of the exponential decays.", anchor = "notes-on-the-exponential/logarithmic-decay-fitting")),
+                                                                                      div("Ref. epoch exponential",
+                                                                                          helpPopup("Enter a comma-separated list of the starting epoch of the exponential decays.", anchor = "notes-on-the-exponential/logarithmic-decay-fitting")),
                                                                                       value = "") |> autoCompleteOff(),
                                                                             fluidRow(
                                                                               column(6,
@@ -1956,13 +1962,13 @@ ui <- fluidPage(theme = shinytheme("spacelab"),
                                                                                                div("Initial constant",
                                                                                                    helpPopup("Enter the initial value for the asymptotic offset for each decay.<br>
                                                                                                            If empty, an approximate value will be used.", anchor = "notes-on-the-exponential/logarithmic-decay-fitting")),
-                                                                                               value = "") |> autoCompleteOff()
+                                                                                               value = "", placeholder = "auto") |> autoCompleteOff()
                                                                               ),
                                                                               column(6,
                                                                                      textInput(inputId = "TE0",
                                                                                                div("Initial decay rate",
                                                                                                    helpPopup("Enter the initial value for each exponential decay rate. If empty, an approximate value will be used.", anchor = "notes-on-the-exponential/logarithmic-decay-fitting")),
-                                                                                               value = "") |> autoCompleteOff()
+                                                                                               value = "", placeholder = "auto") |> autoCompleteOff()
                                                                               )
                                                                             ),
                                                                             conditionalPanel(
@@ -1973,14 +1979,14 @@ ui <- fluidPage(theme = shinytheme("spacelab"),
                                                                                                  div("Initial constant error",
                                                                                                      helpPopup("Enter the initial state uncertainty (standard deviation) for the asymptotic offsets.<br>
                                                                                                              If empty, an approximate value will be used.", anchor = "notes-on-the-exponential/logarithmic-decay-fitting")),
-                                                                                                 value = "") |> autoCompleteOff()
+                                                                                                 value = "", placeholder = "auto") |> autoCompleteOff()
                                                                                 ),
                                                                                 column(6,
                                                                                        textInput(inputId = "eTE0",
                                                                                                  div("Initial decay rate error",
                                                                                                      helpPopup("Enter the initial state uncertainty (standard deviation) for the exponential decay rates.<br>
                                                                                                              If empty, an approximate value will be used.", anchor = "notes-on-the-exponential/logarithmic-decay-fitting")),
-                                                                                                 value = "") |> autoCompleteOff()
+                                                                                                 value = "", placeholder = "auto") |> autoCompleteOff()
                                                                                 )
                                                                               )
                                                                             )
@@ -1993,8 +1999,8 @@ ui <- fluidPage(theme = shinytheme("spacelab"),
                                                                                 tags$hr(style = "border-color: #333333; border-top: 1px solid #333333;")
                                                                             ),
                                                                             textInput(inputId = "LogariRef",
-                                                                                      div("Ref. time logarithmic",
-                                                                                          helpPopup("Enter a comma-separated lisf of the starting epoch for each logarithmic decay.", anchor = "notes-on-the-exponential/logarithmic-decay-fitting")),
+                                                                                      div("Ref. epoch logarithmic",
+                                                                                          helpPopup("Enter a comma-separated list of the starting epoch for each logarithmic decay.", anchor = "notes-on-the-exponential/logarithmic-decay-fitting")),
                                                                                       value = "") |> autoCompleteOff(),
                                                                             fluidRow(
                                                                               column(6,
@@ -2002,13 +2008,13 @@ ui <- fluidPage(theme = shinytheme("spacelab"),
                                                                                                div("Initial constant",
                                                                                                    helpPopup("Enter the initial value for the asymptotic offset of each decay.<br>
                                                                                                            If empty, an approximate value will be used.", anchor = "notes-on-the-exponential/logarithmic-decay-fitting")),
-                                                                                               value = "") |> autoCompleteOff()
+                                                                                               value = "", placeholder = "auto") |> autoCompleteOff()
                                                                               ),
                                                                               column(6,
                                                                                      textInput(inputId = "TL0",
                                                                                                div("Initial decay rate",
                                                                                                    helpPopup("Enter the initial value for the logarithmic decay rates. If empty, an approximate value will be used.", anchor = "notes-on-the-exponential/logarithmic-decay-fitting")),
-                                                                                               value = "") |> autoCompleteOff()
+                                                                                               value = "", placeholder = "auto") |> autoCompleteOff()
                                                                               )
                                                                             ),
                                                                             conditionalPanel(
@@ -2019,14 +2025,14 @@ ui <- fluidPage(theme = shinytheme("spacelab"),
                                                                                                  div("Initial constant error",
                                                                                                      helpPopup("Enter the initial state uncertainty (standard deviation) for the asymptotic offsets.<br>
                                                                                                              If empty, an approximate value will be used.", anchor = "notes-on-the-exponential/logarithmic-decay-fitting")),
-                                                                                                 value = "") |> autoCompleteOff()
+                                                                                                 value = "", placeholder = "auto") |> autoCompleteOff()
                                                                                 ),
                                                                                 column(6,
                                                                                        textInput(inputId = "eTL0",
                                                                                                  div("Initial decay rate error",
                                                                                                      helpPopup("Enter the initial state uncertainty (standard deviation) for the logarithmic decay rates.<br>
                                                                                                              If empty, an approximate value will be used.", anchor = "notes-on-the-exponential/logarithmic-decay-fitting")),
-                                                                                                 value = "") |> autoCompleteOff()
+                                                                                                 value = "", placeholder = "auto") |> autoCompleteOff()
                                                                                 )
                                                                               )
                                                                             )
@@ -2043,7 +2049,7 @@ ui <- fluidPage(theme = shinytheme("spacelab"),
                                                                                      textInput(inputId = "PolyRef",
                                                                                                div("Ref. epoch polynomial",
                                                                                                    helpPopup("Enter the reference epoch for the polynomial. If empty, the rate reference epoch or the mean data epoch will be used.", anchor = NULL)),
-                                                                                               value = "") |> autoCompleteOff()
+                                                                                               value = "", placeholder = "auto") |> autoCompleteOff()
                                                                               ),
                                                                               column(6,
                                                                                      textInput(inputId = "PolyCoef",
@@ -2074,14 +2080,14 @@ ui <- fluidPage(theme = shinytheme("spacelab"),
                                                                                        textInput(inputId = "P0",
                                                                                                  div("Initial polynomial",
                                                                                                      helpPopup("Enter the initial state value for each polynomial coefficient. If empty, an approximate value will be used.", anchor = NULL)),
-                                                                                                 value = "") |> autoCompleteOff()
+                                                                                                 value = "", placeholder = "auto") |> autoCompleteOff()
                                                                                 ),
                                                                                 column(6,
                                                                                        textInput(inputId = "eP0",
                                                                                                  div("Initial polynomial error",
                                                                                                      helpPopup("Enter the initial state uncertainty (standard deviation) for each polynomial coefficient.<br>
                                                                                                              If empty, an approximate value will be used.", anchor = NULL)),
-                                                                                                 value = "") |> autoCompleteOff()
+                                                                                                 value = "", placeholder = "auto") |> autoCompleteOff()
                                                                                 )
                                                                               )
                                                                             )
@@ -2098,7 +2104,7 @@ ui <- fluidPage(theme = shinytheme("spacelab"),
                                                                                                   Two linear trend estimators using the <span class='UIoption'>MIDAS</span> and the <span class='UIoption'>minimum entropy</span> methods.<br><br>
                                                                                                   The <span class='UIoption'>histogram</span> of the original, model, residual or smoothed series, and a stationarity assessment.<br><br>
                                                                                                   The non-parametric <span class='UIoption'>periodic waveform</span> of any non-sinusoidal periodic variation.<br><br>
-                                                                                                  The amplitude or power <span class='UIoption'>periodogram</span> of the both the primary (original data, the fitted model, the model residuals, the smoothed values, or the smoother residuals) and secondary series.<br><br>
+                                                                                                  The amplitude or power <span class='UIoption'>periodogram</span> of both the primary (original data, the fitted model, the model residuals, the smoothed values, or the smoother residuals) and the secondary series.<br><br>
                                                                                                   The pseudo discrete <span class='UIoption'>wavelet</span> transform of the original series, the fitted model, the model residuals, the smoothed values, or the smoother residuals.<br><span class='warning'>WARNING</span>: long computation time.<br><br>
                                                                                                   The Vondr&#225;k <span class='UIoption'>band-pass smoother</span> of the original or residual series.<br><br>
                                                                                                   The MLE <span class='UIoption'>noise analysis</span> to estimate the temporal correlation of the model/filter residuals.<br><span class='warning'>WARNING</span>: long computation time.<br><br>
@@ -2148,7 +2154,7 @@ ui <- fluidPage(theme = shinytheme("spacelab"),
                                                                         ),
                                                                         conditionalPanel(
                                                                           condition = "input.histogram == true",
-                                                                          radioButtons(inputId = "histogramType", label = NULL, choices = list("None" = 0, "Original" = 1, "Model" = 2, "Model res." = 3, "Filter" = 4, "Filter res." = 5), selected = 0, inline = T, width = NULL, choiceNames = NULL,  choiceValues = NULL) |> autoCompleteOff(),
+                                                                          radioButtons(inputId = "histogramType", label = NULL, choices = list("Original" = 1, "Model" = 2, "Model res." = 3, "Filter" = 4, "Filter res." = 5), selected = character(0), inline = T, width = NULL, choiceNames = NULL,  choiceValues = NULL) |> autoCompleteOff(),
                                                                           div(style = "padding: 0px 0px; margin-top:0em",
                                                                               tags$hr(style = "border-color: #333333; border-top: 1px solid #333333;")
                                                                           )
@@ -5255,71 +5261,73 @@ server <- function(input,output,session) {
       units <- ""
     }
     # set the type of series
-    if (input$histogramType == 1) {
-      values <- trans$y[trans$x >= ranges$x1[1] & trans$x <= ranges$x1[2]]
-      label <- "original series"
-    } else if (input$histogramType == 2 && length(trans$mod) > 0) {
-      values <- trans$mod[trans$x >= ranges$x1[1] & trans$x <= ranges$x1[2]]
-      label <- "model series"
-    } else if (input$histogramType == 3 && length(trans$res) > 0) {
-      values <- trans$res[trans$x >= ranges$x1[1] & trans$x <= ranges$x1[2]]
-      label <- "model residual series"
-    } else if (input$histogramType == 4 && length(trans$filter) > 0) {
-      values <- trans$filter[trans$x >= ranges$x1[1] & trans$x <= ranges$x1[2]]
-      label <- "filter series"
-    } else if (input$histogramType == 5 && length(trans$filterRes) > 0) {
-      values <- trans$filterRes[trans$x >= ranges$x1[1] & trans$x <= ranges$x1[2]]
-      label <- "filter residual series"
-    } else {
-      updateRadioButtons(session, inputId = "histogramType", label = NULL, choices = list("None" = 0, "Original" = 1, "Model" = 2, "Model res." = 3, "Filter" = 4, "Filter res." = 5), selected = 0, inline = T, choiceNames = NULL,  choiceValues = NULL)
-      req(info$stop)
-    }
-    removeNotification("no_histogram")
-    if (isTruthy(values) && isTruthy(sd(values)) && length(values) > 1 && sd(values) > 0) {
-      if (verbosity > 0) cat(file = stderr(), mySession, "Plotting histogram", "\n")
-      output$hist1 <- output$hist2 <- output$hist3 <- renderPlot({
-        title <- paste("Histogram of the", label, units)
-        h <- hist(values, breaks = "FD", plot = F)
-        h$density <- 100*h$density/sum(h$density) # changing the histogram units
-        plot(h, col = SARIcolors[5], freq = F, xlab = paste("Values",units), ylab = "Frequency (%)", main = title)
-        # estimate the normal distribution that fits the histogram
-        xfit <- seq(min(values),max(values),length = 3*length(h$mids))
-        yfit <- dnorm(xfit, mean = mean(values, na.rm = T), sd = sd(values, na.rm = T))
-        lines(xfit, yfit*3*100/sum(yfit), col = SARIcolors[2], lwd = 3)
-      }, width = reactive(info$width))
-      # stationarity tests
-      if (verbosity > 0) cat(file = stderr(), mySession, "Computing statistics", "\n")
-      adf <- try(suppressWarnings(adf.test(values, alternative = "stationary")), silent = T)
-      kpss <- suppressWarnings(kpss.test(values, null = "Level"))
-      # getting the series statistics
-      stats <- as.data.frame(psych::describe(matrix(values, ncol = 1, byrow = T), na.rm = T, interp = F, skew = T, ranges = T, trim = 0, type = 3, check = T, fast = F, quant = c(.05,.25,.75,.95), IQR = T))
-      rownames(stats) <- NULL
-      stats <- stats[, !names(stats) %in% "vars"]
-      output$stats1 <- output$stats2 <- output$stats3 <- renderPrint({
-        if (!inherits(adf,"try-error") && !is.null(adf) && isTruthy(adf$p.value) && isTruthy(kpss$p.value)) {
-          cat(paste0("Statistics for the period from ", ranges$x1[1], " to ", ranges$x1[2]), "\n\n")
-          if (kpss$p.value <= 0.01 && adf$p.value >= 0.01) {
-            cat(paste0("WARNING: the ",label," are most certainly NOT stationary (probability > 99%)."), "\n\n")
-          } else if (kpss$p.value < 0.05 && adf$p.value > 0.05) {
-            cat(paste0("WARNING: the ",label," are likely NOT stationary (probability > 95%)."), "\n\n")
-          } else if (kpss$p.value < 0.1 && adf$p.value > 0.1) {
-            cat(paste0("WARNING: the ",label," could be NOT stationary (probability > 90%)."), "\n\n")
+    if (input$histogram && isTruthy(input$histogramType)) {
+      if (as.numeric(input$histogramType) == 1) {
+        values <- trans$y[trans$x >= ranges$x1[1] & trans$x <= ranges$x1[2]]
+        label <- "original series"
+      } else if (as.numeric(input$histogramType) == 2 && length(trans$mod) > 0) {
+        values <- trans$mod[trans$x >= ranges$x1[1] & trans$x <= ranges$x1[2]]
+        label <- "model series"
+      } else if (as.numeric(input$histogramType) == 3 && length(trans$res) > 0) {
+        values <- trans$res[trans$x >= ranges$x1[1] & trans$x <= ranges$x1[2]]
+        label <- "model residual series"
+      } else if (as.numeric(input$histogramType) == 4 && length(trans$filter) > 0) {
+        values <- trans$filter[trans$x >= ranges$x1[1] & trans$x <= ranges$x1[2]]
+        label <- "filter series"
+      } else if (as.numeric(input$histogramType) == 5 && length(trans$filterRes) > 0) {
+        values <- trans$filterRes[trans$x >= ranges$x1[1] & trans$x <= ranges$x1[2]]
+        label <- "filter residual series"
+      } else {
+        updateRadioButtons(session, inputId = "histogramType", selected = character(0))
+        req(info$stop)
+      }
+      removeNotification("no_histogram")
+      if (isTruthy(values) && isTruthy(sd(values)) && length(values) > 1 && sd(values) > 0) {
+        if (verbosity > 0) cat(file = stderr(), mySession, "Plotting histogram", "\n")
+        output$hist1 <- output$hist2 <- output$hist3 <- renderPlot({
+          title <- paste("Histogram of the", label, units)
+          h <- hist(values, breaks = "FD", plot = F)
+          h$density <- 100*h$density/sum(h$density) # changing the histogram units
+          plot(h, col = SARIcolors[5], freq = F, xlab = paste("Values",units), ylab = "Frequency (%)", main = title)
+          # estimate the normal distribution that fits the histogram
+          xfit <- seq(min(values),max(values),length = 3*length(h$mids))
+          yfit <- dnorm(xfit, mean = mean(values, na.rm = T), sd = sd(values, na.rm = T))
+          lines(xfit, yfit*3*100/sum(yfit), col = SARIcolors[2], lwd = 3)
+        }, width = reactive(info$width))
+        # stationarity tests
+        if (verbosity > 0) cat(file = stderr(), mySession, "Computing statistics", "\n")
+        adf <- try(suppressWarnings(adf.test(values, alternative = "stationary")), silent = T)
+        kpss <- suppressWarnings(kpss.test(values, null = "Level"))
+        # getting the series statistics
+        stats <- as.data.frame(psych::describe(matrix(values, ncol = 1, byrow = T), na.rm = T, interp = F, skew = T, ranges = T, trim = 0, type = 3, check = T, fast = F, quant = c(.05,.25,.75,.95), IQR = T))
+        rownames(stats) <- NULL
+        stats <- stats[, !names(stats) %in% "vars"]
+        output$stats1 <- output$stats2 <- output$stats3 <- renderPrint({
+          if (!inherits(adf,"try-error") && !is.null(adf) && isTruthy(adf$p.value) && isTruthy(kpss$p.value)) {
+            cat(paste0("Statistics for the period from ", ranges$x1[1], " to ", ranges$x1[2]), "\n\n")
+            if (kpss$p.value <= 0.01 && adf$p.value >= 0.01) {
+              cat(paste0("WARNING: the ",label," are most certainly NOT stationary (probability > 99%)."), "\n\n")
+            } else if (kpss$p.value < 0.05 && adf$p.value > 0.05) {
+              cat(paste0("WARNING: the ",label," are likely NOT stationary (probability > 95%)."), "\n\n")
+            } else if (kpss$p.value < 0.1 && adf$p.value > 0.1) {
+              cat(paste0("WARNING: the ",label," could be NOT stationary (probability > 90%)."), "\n\n")
+            } else {
+              cat(paste0("The ",label," may be stationary (probability of non stationarity < 90%)."), "\n\n")
+            }
           } else {
-            cat(paste0("The ",label," may be stationary (probability of non stationarity < 90%)."), "\n\n")
+            showNotification(HTML("Unable to assess stationarity.<br>Check the input series."), action = NULL, duration = 10, closeButton = T, id = "no_stationarity", type = "error", session = getDefaultReactiveDomain())
           }
-        } else {
-          showNotification(HTML("Unable to assess stationarity.<br>Check the input series."), action = NULL, duration = 10, closeButton = T, id = "no_stationarity", type = "error", session = getDefaultReactiveDomain())
-        }
-        if (input$sunits == 1) {
-          cat("Series units: m", "\n\n")
-        } else if (input$sunits == 2) {
-          cat("Series units: mm", "\n\n")
-        }
-        print(stats, row.names = F)
-      }, width = 280)
-    } else {
-      showNotification(HTML("Unable to compute the histogram.<br>Check the input series."), action = NULL, duration = 10, closeButton = T, id = "no_histogram", type = "error", session = getDefaultReactiveDomain())
-      updateRadioButtons(session, inputId = "histogramType", label = NULL, choices = list("None" = 0, "Original" = 1, "Model" = 2, "Model res." = 3, "Filter" = 4, "Filter res." = 5), selected = 0, inline = T, choiceNames = NULL,  choiceValues = NULL)
+          if (input$sunits == 1) {
+            cat("Series units: m", "\n\n")
+          } else if (input$sunits == 2) {
+            cat("Series units: mm", "\n\n")
+          }
+          print(stats, row.names = F)
+        }, width = 280)
+      } else {
+        showNotification(HTML("Unable to compute the histogram.<br>Check the input series."), action = NULL, duration = 10, closeButton = T, id = "no_histogram", type = "error", session = getDefaultReactiveDomain())
+        updateRadioButtons(session, inputId = "histogramType", selected = character(0))
+      }
     }
   })
 
@@ -7877,6 +7885,9 @@ server <- function(input,output,session) {
           }
           enable("histogram")
           enable("histogramType")
+          if (!input$histogram) {
+            updateRadioButtons(session, inputId = "histogramType", selected = character(0))
+          }
           enable("filter")
           enable("series2filter")
           enable("spectrum")
@@ -15638,8 +15649,8 @@ server <- function(input,output,session) {
         bb <- y - z
         polygon(c(x, rev(x)), c(ba, rev(bb)), col = rgb(0,0,0,0.2), border = NA)
       } else {
-        if (verbosity > 0) cat(file = stderr(), mySession, paste0("Different length of the series values (", length(y), ") and errorbars (", length(z), "\n"))
-        showNotification(HTML("Something is wrong with the series plot and the errorbars could not be plotted.<br>Please contact the author to provide feedback"), action = NULL, duration = 10, closeButton = T, id = "wrong_series", type = "error", session = getDefaultReactiveDomain())
+        if (verbosity > 0) cat(file = stderr(), mySession, paste0("Different length of the series values (", length(y), ") and error bars (", length(z), "\n"))
+        showNotification(HTML("Something is wrong with the series plot and the error bars could not be plotted.<br>Please contact the author to provide feedback"), action = NULL, duration = 10, closeButton = T, id = "wrong_series", type = "error", session = getDefaultReactiveDomain())
       }
     }
   }
@@ -16095,7 +16106,7 @@ server <- function(input,output,session) {
       }
     } else {
       if (isTruthy(input$sigmas)) {
-        cat(paste0("# Column numbers for data and errorbars: ",inputs$variable," ",inputs$errorBar), file = file_out, sep = "\n", fill = F, append = T)
+        cat(paste0("# Column numbers for data and error bars: ",inputs$variable," ",inputs$errorBar), file = file_out, sep = "\n", fill = F, append = T)
       } else {
         cat(paste0("# Column number for data: ",inputs$variable), file = file_out, sep = "\n", fill = F, append = T)
       }
@@ -16626,7 +16637,7 @@ server <- function(input,output,session) {
       cat(paste0("# Coordinate component: ", info$components[as.numeric(input$tab)]), file = file_out, sep = "\n", fill = F, append = T)
     } else {
       if (isTruthy(input$sigmas)) {
-        cat(paste0("# Column numbers for data and errorbars: ",inputs$variable," ",inputs$errorBar), file = file_out, sep = "\n", fill = F, append = T)
+        cat(paste0("# Column numbers for data and error bars: ",inputs$variable," ",inputs$errorBar), file = file_out, sep = "\n", fill = F, append = T)
       } else {
         cat(paste0("# Column number for data: ",inputs$variable), file = file_out, sep = "\n", fill = F, append = T)
       }
