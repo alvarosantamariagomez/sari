@@ -60,28 +60,16 @@ install.packages(c("data.table", "devtools", "dlm", "fields", "httr", "import", 
 
 5) In addition, the following packages are optional and allow for additional analysis, visualization features or faster functions:
 
-5.1) The "mvcwt" package allows computing wavelet transforms. The source code of this package can be downloaded from here:  
-https://cran.r-project.org/src/contrib/Archive/mvcwt/  
-
-There are two ways to install this package:
-
-5.1.1) In Rstudio, go to Tools -> Install Packages and select the downloaded mvcwt tar.gz file on your machine.
-
-5.1.2) On the R/Rstudio console type:  
-
-install.packages("/path/to/the/mvcwt/tar.gz/file")
-
-
-5.2) The "leaflet" package allows you to add a map showing the station location and the nearby plate tectonic boundaries, if the station coordinates are known. This package can be installed like the others before, but it requires the GDAL library to be installed first, at least in order to compile the package on a Linux system. For Windows, this can be avoided by installing the package binary file.  
+5.1) The "leaflet" package allows you to add a map showing the station location and the nearby plate tectonic boundaries, if the station coordinates are known. This package can be installed like the others before, but it requires the GDAL library to be installed first, at least in order to compile the package on a Linux system. For Windows, this can be avoided by installing the package binary file.  
 
 More information about the GDAL library here:  
 https://gdal.org/download.html
 
 
-5.3) The "geojsonio" package allows you to add the names of the tectonic plates on the location map. This package can be installed like the others before, but it requires the "sf" and "leaflet" packages to be installed first (see the previous section 5.2). It may be possible that the "sf" package needs to be installed from the file available at https://cran.rstudio.com/bin/windows/contrib/4.4/sf_1.0-20.zip (see the previous section 5.1.2).
+5.2) The "geojsonio" package allows you to add the names of the tectonic plates on the location map. This package can be installed like the others before, but it requires the "sf" and "leaflet" packages to be installed first (see the previous section 5.2). It may be possible that the "sf" package needs to be installed from the file available at https://cran.rstudio.com/bin/windows/contrib/4.4/sf_1.0-20.zip (see the previous section 5.1.2).
 
 
-5.4) If using a Windows machine, the "Rcpp", "RcppArmadillo" and "RcppEigen" packages allow you to compile ad hoc C++ functions defined in the 'functions.cpp' file, which would speed up the noise analysis on a Windows machine by about 4 times. These packages can be installed just like the others before. The ad hoc C++ functions themselves will be compiled each time the SARI app is run and this will take a few seconds.
+5.3) If using a Windows machine, the "Rcpp", "RcppArmadillo" and "RcppEigen" packages allow you to compile ad hoc C++ functions defined in the 'functions.cpp' file, which would speed up the noise analysis on a Windows machine by about 4 times. These packages can be installed just like the others before. The ad hoc C++ functions themselves will be compiled each time the SARI app is run and this will take a few seconds.
 
 
 

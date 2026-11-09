@@ -54,7 +54,6 @@ check_load <- function(packages) {
 
 # Shinyapps & local version
 # suppressPackageStartupMessages(suppressMessages(suppressWarnings({
-#   library(mvcwt, verbose = F, quietly = T)
 #   library(leaflet, verbose = F, quietly = T)
 #   library(geojsonio, verbose = F, quietly = T)
 #   library(Rcpp, verbose = F, quietly = T)
@@ -63,7 +62,6 @@ check_load <- function(packages) {
 # })))
 # GitHub version
 optionalPackages <- c(
-  "mvcwt",
   "leaflet",
   "geojsonio",
   "Rcpp",
@@ -2105,7 +2103,7 @@ ui <- fluidPage(theme = shinytheme("spacelab"), lang = "en",
                                                                                                   The <span class='UIoption'>histogram</span> of the original, model, residual or smoothed series, and a stationarity assessment.<br><br>
                                                                                                   The non-parametric <span class='UIoption'>periodic waveform</span> of any non-sinusoidal periodic variation.<br><br>
                                                                                                   The amplitude or power <span class='UIoption'>periodogram</span> of both the primary (original data, the fitted model, the model residuals, the smoothed values, or the smoother residuals) and the secondary series.<br><br>
-                                                                                                  The pseudo discrete <span class='UIoption'>wavelet</span> transform of the original series, the fitted model, the model residuals, the smoothed values, or the smoother residuals.<br><span class='warning'>WARNING</span>: long computation time.<br><br>
+                                                                                                  The pseudo discrete <span class='UIoption'>wavelet</span> transform of the original series, the fitted model, the model residuals, the smoothed values, or the smoother residuals.<br><br>
                                                                                                   The Vondr&#225;k <span class='UIoption'>band-pass smoother</span> of the original or residual series.<br><br>
                                                                                                   The MLE <span class='UIoption'>noise analysis</span> to estimate the temporal correlation of the model/filter residuals.<br><span class='warning'>WARNING</span>: long computation time.<br><br>
                                                                                                   See more details in the <span class='help'>help</span> tab."))
@@ -2252,52 +2250,49 @@ ui <- fluidPage(theme = shinytheme("spacelab"), lang = "en",
                                                                         ),
 
                                                                         ## % Wavelet ####
-                                                                        conditionalPanel(
-                                                                          condition = "output.wavelet == true",
-                                                                          div(style = "padding: 0px 0px; margin-top:0em",
-                                                                              fluidRow(
-                                                                                column(4,
-                                                                                       checkboxInput(inputId = "wavelet",
-                                                                                                     div("Wavelets",
-                                                                                                         helpPopup("This option estimates the wavelet transform.", anchor = "notes-on-the-wavelet-transform")),
-                                                                                                     value = F) |> autoCompleteOff()
-                                                                                ),
-                                                                                column(4, offset = 4,
-                                                                                       conditionalPanel(
-                                                                                         condition = "input.wavelet == true",
-                                                                                         textInput(inputId = "loc_wavelet",
-                                                                                                   div("Sampling",
-                                                                                                       helpPopup("Enter the temporal resolution or time separation between wavelets.<br>
+                                                                        div(style = "padding: 0px 0px; margin-top:0em",
+                                                                            fluidRow(
+                                                                              column(4,
+                                                                                     checkboxInput(inputId = "wavelet",
+                                                                                                   div("Wavelets",
+                                                                                                       helpPopup("This option estimates the wavelet transform.", anchor = "notes-on-the-wavelet-transform")),
+                                                                                                   value = F) |> autoCompleteOff()
+                                                                              ),
+                                                                              column(4, offset = 4,
+                                                                                     conditionalPanel(
+                                                                                       condition = "input.wavelet == true",
+                                                                                       textInput(inputId = "loc_wavelet",
+                                                                                                 div("Sampling",
+                                                                                                     helpPopup("Enter the temporal resolution or time separation between wavelets.<br>
                                                                                                                The maximum valid value is half the total observed period.<br>
                                                                                                                The minimum valid value is the sampling period of the series.", anchor = "notes-on-the-wavelet-transform")),
-                                                                                                   value = "") |> autoCompleteOff()
-                                                                                       )
-                                                                                )
-                                                                              ),
-                                                                              conditionalPanel(
-                                                                                condition = "input.wavelet == true",
-                                                                                fluidRow(
-                                                                                  column(4,
-                                                                                         textInput(inputId = "min_wavelet",
-                                                                                                   div("Min.",
-                                                                                                       helpPopup("Enter the shortest period to compute the transform.<br>The minimum valid value is twice the median sampling period.", anchor = "notes-on-the-wavelet-transform")),
-                                                                                                   value = "") |> autoCompleteOff()
-                                                                                  ),
-                                                                                  column(4,
-                                                                                         textInput(inputId = "max_wavelet",
-                                                                                                   div("Max.",
-                                                                                                       helpPopup("Enter the longest period to compute the transform.<br>The maximum valid value is half the total observed period.", anchor = "notes-on-the-wavelet-transform")),
-                                                                                                   value = "") |> autoCompleteOff()
-                                                                                  ),
-                                                                                  column(4,
-                                                                                         textInput(inputId = "res_wavelet",
-                                                                                                   div("Step",
-                                                                                                       helpPopup("Enter the time resolution or separation between the periods to compute the transform.", anchor = "notes-on-the-wavelet-transform")),
-                                                                                                   value = "") |> autoCompleteOff()
-                                                                                  )
+                                                                                                 value = "") |> autoCompleteOff()
+                                                                                     )
+                                                                              )
+                                                                            ),
+                                                                            conditionalPanel(
+                                                                              condition = "input.wavelet == true",
+                                                                              fluidRow(
+                                                                                column(4,
+                                                                                       textInput(inputId = "min_wavelet",
+                                                                                                 div("Min.",
+                                                                                                     helpPopup("Enter the shortest period to compute the transform.<br>The minimum valid value is twice the median sampling period.", anchor = "notes-on-the-wavelet-transform")),
+                                                                                                 value = "") |> autoCompleteOff()
+                                                                                ),
+                                                                                column(4,
+                                                                                       textInput(inputId = "max_wavelet",
+                                                                                                 div("Max.",
+                                                                                                     helpPopup("Enter the longest period to compute the transform.<br>The maximum valid value is half the total observed period.", anchor = "notes-on-the-wavelet-transform")),
+                                                                                                 value = "") |> autoCompleteOff()
+                                                                                ),
+                                                                                column(4,
+                                                                                       textInput(inputId = "res_wavelet",
+                                                                                                 div("Step",
+                                                                                                     helpPopup("Enter the time resolution or separation between the periods to compute the transform.", anchor = "notes-on-the-wavelet-transform")),
+                                                                                                 value = "") |> autoCompleteOff()
                                                                                 )
                                                                               )
-                                                                          )
+                                                                            )
                                                                         ),
                                                                         conditionalPanel(
                                                                           condition = "input.wavelet == true",
@@ -2834,11 +2829,6 @@ server <- function(input,output,session) {
     return(input$tab == 5)
   })
   outputOptions(output, "tabRes", suspendWhenHidden = F)
-
-  output$wavelet <- reactive({
-    return(exists("get.nscales", mode = "function"))
-  })
-  outputOptions(output, "wavelet", suspendWhenHidden = F)
 
   output$log <- reactive({
     return(!is.null(file$sitelog) || !is.null(file$primary$logfile) || !is.null(file$secondary$logfile))
@@ -6041,28 +6031,21 @@ server <- function(input,output,session) {
     }
   })
 
-  # Plot wavelet ####
-  output$wavelet1 <- output$wavelet2 <- output$wavelet3 <- renderPlot({
+  # Compute wavelet ####
+  observeEvent(c(input$wavelet, input$waveletType, inputs$min_wavelet, inputs$max_wavelet, inputs$res_wavelet, inputs$loc_wavelet), {
     trans$wavelet <- NULL
     req(db1[[info$db1]], input$wavelet, input$waveletType)
     removeNotification("no_wavelet")
-    if (isTruthy(isolate(info$run_wavelet))) {
+    if (isTruthy(info$run_wavelet)) {
       if (input$tunits == 1) {
         period <- "days"
-        t <- 1/365.25
+        t <- 1/daysInYear
       } else if (input$tunits == 2) {
         period <- "weeks"
-        t <- 7/365.25
+        t <- 7/daysInYear
       } else if (input$tunits == 3) {
         period <- "years"
         t <- 1
-      }
-      if (input$sunits == 1) {
-        units <- "(m)"
-      } else if (input$sunits == 2) {
-        units <- "(mm)"
-      } else {
-        units <- ""
       }
       if (nchar(inputs$min_wavelet) > 0 && !is.na(inputs$min_wavelet) && nchar(inputs$max_wavelet) > 0 && !is.na(inputs$max_wavelet) && nchar(inputs$res_wavelet) > 0 && !is.na(as.numeric(inputs$res_wavelet)) && nchar(inputs$loc_wavelet) > 0 && !is.na(as.numeric(inputs$loc_wavelet)) && as.numeric(inputs$loc_wavelet) > 0 && as.numeric(inputs$loc_wavelet) <= info$length/2 && inputs$max_wavelet > inputs$min_wavelet) {
         min_scale <- inputs$min_wavelet*t
@@ -6072,7 +6055,7 @@ server <- function(input,output,session) {
       } else {
         min_scale <- get.min.scale(trans$x)
         max_scale <- get.max.scale(trans$x)
-        num_scale <- as.integer(get.nscales(trans$x))
+        num_scale <- min(as.integer(get.nscales(trans$x)), ceiling(16*log2(max_scale/min_scale))) # 16 scales per octave
         res <- (max_scale - min_scale)/num_scale
         if (info$points < 500) {
           num_epochs <- info$points
@@ -6092,23 +6075,19 @@ server <- function(input,output,session) {
       title <- "Wavelet transform:"
       if (input$waveletType == 1) {
         title <- paste0(title," original")
-        y <- isolate(trans$y - mean(trans$y))
-      } else if (input$waveletType == 2 && length(isolate(trans$mod)) > 0 && length(isolate(trans$mod)) > 0) {
+        y <- trans$y - mean(trans$y)
+      } else if (input$waveletType == 2 && length(trans$mod) > 0) {
         title <- paste0(title," model")
-        req(trans$mod)
-        y <- isolate(trans$mod - mean(trans$mod))
-      } else if (input$waveletType == 3 && length(isolate(trans$res)) > 0) {
+        y <- trans$mod - mean(trans$mod)
+      } else if (input$waveletType == 3 && length(trans$res) > 0) {
         title <- paste0(title," model residuals")
-        req(trans$res)
-        y <- isolate(trans$res - mean(trans$res))
-      } else if (input$waveletType == 4 && length(isolate(trans$filter)) > 0) {
+        y <- trans$res - mean(trans$res)
+      } else if (input$waveletType == 4 && length(trans$filter) > 0) {
         title <- paste0(title," filter ")
-        req(trans$filter)
-        y <- isolate(trans$filter - mean(trans$filter))
-      } else if (input$waveletType == 5 && length(isolate(trans$filterRes)) > 0) {
+        y <- trans$filter - mean(trans$filter)
+      } else if (input$waveletType == 5 && length(trans$filterRes) > 0) {
         title <- paste0(title," filter residuals")
-        req(trans$filterRes)
-        y <- isolate(trans$filterRes - mean(trans$filterRes))
+        y <- trans$filterRes - mean(trans$filterRes)
       } else {
         updateRadioButtons(session, inputId = "waveletType", label = NULL, choices = list("None" = 0, "Original" = 1, "Model" = 2, "Model res." = 3, "Filter" = 4, "Filter res." = 5), selected = 0, inline = T, choiceNames = NULL,  choiceValues = NULL)
         req(info$stop)
@@ -6119,47 +6098,18 @@ server <- function(input,output,session) {
         req(info$stop)
       }
       if (verbosity > 0) cat(file = stderr(), mySession, "Computing wavelet", "\n")
-      if (input$waveletType > 0) {
-        start.time <- Sys.time()
-        suppressWarnings({
-          withProgress(message = 'Computing wavelet transform.',
-                       detail = 'This may take a while ...', value = 0.1, {
-                         trans$wavelet <- mvcwt(t*trans$x, y, scale.exp = 0.5, nscales = num_scale, min.scale = min_scale, max.scale = max_scale, loc = regularize(t*trans$x, nsteps = locs), wave.fun = "Morlet")
-                         Sys.sleep(1)
-                       })
-        })
-        end.time <- Sys.time()
-        time.taken <- difftime(end.time, start.time, units = "secs")
-        if (verbosity > 1) cat(file = stderr(), mySession, start.time, end.time, "Total time =", time.taken, "s\n")
-      }
-      isolate({
-        levels <- suppressWarnings(signif(sd(trans$wavelet$z), 4))
-        z.fun <- match.fun("Mod")
-        attr(trans$wavelet, 'class') <- 'list'
-        pal = colorRampPalette(rev(brewer.pal(11, "RdYlBu")))(1024)
-        magin_in <- par("mar")
-        magin_out <- par("oma")
-        par(mar = magin_in + c(0, 3, 0, 3), oma = magin_out + c(1, 0, 0, 0))
-        s <- info$sampling*365.25*t/7
-        amplitude_approx <- s*array(t(t(as.matrix(z.fun(trans$wavelet$z[,,1]), ncols = length(trans$wavelet$y), nrows = length(trans$wavelet$x)))*(pi/2)/sqrt(trans$wavelet$y)), dim = c(length(trans$wavelet$x),length(trans$wavelet$y),1))
-        trans$wavelet$x <- trans$wavelet$x/t
-        trans$wavelet$y <- trans$wavelet$y/t
-        if (num_scale > 10) {
-          image(trans$wavelet$x, trans$wavelet$y, amplitude_approx[,,1], col = pal, xlab = "", ylab = "", log = "y")
-          image.plot(zlim = range(amplitude_approx[,,1]), legend.only = T, col = pal, legend.args = list(text = paste("Amplitude", units), cex = 1, side = 2, las = 2, line = 1), legend.shrink = 0.5, legend.width = 0.5, legend.mar = 2, horizontal = T)
-        } else {
-          image(trans$wavelet$x, trans$wavelet$y, z.fun(trans$wavelet$z[,,1]), col = pal, xlab = "", ylab = "")
-          image.plot(zlim = range(z.fun(trans$wavelet$z[,,1])), legend.only = T, col = pal, legend.args = list(text = paste("Amplitude", units), cex = 1, side = 2, las = 2, line = 1), legend.shrink = 0.5, legend.width = 0.5, legend.mar = 2, horizontal = T)
-        }
-        box()
-        mtext(paste0("Period (",period,")"), side = 2, line = 3, outer = F)
-        contour(trans$wavelet$x, trans$wavelet$y, z.fun(trans$wavelet$z[,,1]), levels = c(levels, levels*2, levels*3), add = T, labcex = 1.1, drawlabels = F)
-        title(main = title)
-        coord <- unlist(as.list(which(amplitude_approx == max(amplitude_approx), arr.ind = T)))
-        points(trans$wavelet$x[coord[1]], trans$wavelet$y[coord[2]], pch = "*", cex = 3, col = SARIcolors[1])
-        lines(min(trans$wavelet$x) + trans$wavelet$y, trans$wavelet$y, lty = 2, lwd = 3, col = SARIcolors[1])
-        lines(max(trans$wavelet$x) - trans$wavelet$y, trans$wavelet$y, lty = 2, lwd = 3, col = SARIcolors[1])
-      })
+      start.time <- Sys.time()
+      withProgress(message = 'Computing wavelet transform.',
+                   detail = 'This may take a while ...', value = 0.1, {
+                     w <- Morlet(t*trans$x, y, scales = log2Bins(min_scale, max_scale, num_scale), loc = regularize(t*trans$x, nsteps = locs), scale.exp = 0.5)
+                   })
+      end.time <- Sys.time()
+      if (verbosity > 1) cat(file = stderr(), mySession, "Wavelet:", info$points, "points,", num_scale, "scales,", length(w$x), "locations, total time =", difftime(end.time, start.time, units = "secs"), "s\n")
+      z <- Mod(w$z[,,1])
+      trans$wavelet <- list(x = w$x/t, y = w$y/t, z = z,
+                            amp = w$amp,
+                            levels = signif(sd(Re(w$z)), 4),
+                            title = title, period = period, nscale = num_scale)
       if (input$tab == 1 || input$format == 4) {
         runjs("window.scrollTo(0,document.getElementById('wl1').offsetTop);")
       } else if (input$tab == 2) {
@@ -6167,17 +6117,6 @@ server <- function(input,output,session) {
       } else if (input$tab == 3) {
         runjs("window.scrollTo(0,document.getElementById('wl3').offsetTop);")
       }
-      #
-      if (isTruthy(debug)) {
-        debugMem()
-      }
-      output$wavelet1_info <- output$wavelet2_info <- output$wavelet3_info <- renderText({
-        if (length(input$wavelet_1click$x) > 0) {
-          idx <- which.min(abs(trans$wavelet$x - input$wavelet_1click$x))
-          idy <- which.min(abs(trans$wavelet$y - input$wavelet_1click$y))
-          paste0("\tEpoch = ", input$wavelet_1click$x, "\tPeriod (", period, ") = ", input$wavelet_1click$y, "\t\tAmplitude = ", amplitude_approx[idx,idy,1])
-        }
-      })
     } else {
       inputs$min_wavelet <- ""
       inputs$max_wavelet <- ""
@@ -6187,7 +6126,44 @@ server <- function(input,output,session) {
     if (isTruthy(debug)) {
       debugMem()
     }
+  })
+  
+  # Plot wavelet ####
+  output$wavelet1 <- output$wavelet2 <- output$wavelet3 <- renderPlot({
+    req(trans$wavelet)
+    w <- trans$wavelet
+    if (input$sunits == 1) {
+      units <- "(m)"
+    } else if (input$sunits == 2) {
+      units <- "(mm)"
+    } else {
+      units <- ""
+    }
+    pal <- colorRampPalette(rev(brewer.pal(11, "RdYlBu")))(1024)
+    par(mar = par("mar") + c(0, 3, 0, 3), oma = par("oma") + c(1, 0, 0, 0))
+    if (w$nscale > 10) {
+      image(w$x, w$y, w$amp, col = pal, xlab = "", ylab = "", log = "y")
+    } else {
+      image(w$x, w$y, w$amp, col = pal, xlab = "", ylab = "")
+    }
+    image.plot(zlim = range(w$amp, na.rm = T), legend.only = T, col = pal, legend.args = list(text = paste("Amplitude", units), cex = 1, side = 2, las = 2, line = 1), legend.shrink = 0.5, legend.width = 0.5, legend.mar = 2, horizontal = T)
+    box()
+    mtext(paste0("Period (",w$period,")"), side = 2, line = 3, outer = F)
+    contour(w$x, w$y, w$z, levels = c(w$levels, w$levels*2, w$levels*3), add = T, labcex = 1.1, drawlabels = F)
+    title(main = w$title)
+    coord <- which(w$amp == max(w$amp, na.rm = T), arr.ind = T)[1,]
+    points(w$x[coord[1]], w$y[coord[2]], pch = "*", cex = 3, col = SARIcolors[1])
+    lines(min(w$x) + w$y, w$y, lty = 2, lwd = 3, col = SARIcolors[1])
+    lines(max(w$x) - w$y, w$y, lty = 2, lwd = 3, col = SARIcolors[1])
   }, width = reactive(info$width))
+  
+  output$wavelet1_info <- output$wavelet2_info <- output$wavelet3_info <- renderText({
+    req(trans$wavelet, length(input$wavelet_1click$x) > 0)
+    w <- trans$wavelet
+    idx <- which.min(abs(w$x - input$wavelet_1click$x))
+    idy <- which.min(abs(w$y - input$wavelet_1click$y))
+    paste0("\tEpoch = ", input$wavelet_1click$x, "\tPeriod (", w$period, ") = ", input$wavelet_1click$y, "\t\tAmplitude = ", w$amp[idx,idy])
+  })
 
   # Compute smoother ####
   observeEvent(c(input$sigmas, inputs$low, inputs$high, input$filter, trans$y, input$series2filter, trans$res), {
@@ -9449,15 +9425,22 @@ server <- function(input,output,session) {
         removeNotification("time_wavelet")
         num_scale <- as.integer((inputs$max_wavelet - inputs$min_wavelet)/as.numeric(inputs$res_wavelet))
         num_epochs <- info$length/as.numeric(inputs$loc_wavelet)
-        time_needed <- ceiling(0.000588*num_scale*num_epochs/60)
-        if (time_needed > 29) {
+        scales <- log2Bins(inputs$min_wavelet, inputs$max_wavelet, num_scale)
+        band <- pmin(info$points, 16*scales*(info$points - 1)/info$length)
+        time_needed <- ceiling(sum(num_epochs * ifelse(band > 0.5*info$points, 1.65e-8*info$points, 6.6e-8*band)))
+        if (time_needed < 60) {
+          time_text <- paste(time_needed, "s")
+        } else {
+          time_text <- paste(ceiling(time_needed/60), "min")
+        }
+        if (time_needed > 14*60) {
           if (isTruthy(info$local)) {
-            shinyjs::delay(500, showNotification(paste0("The time needed to compute the wavelet with the current parameters is around ",time_needed," min."), action = NULL, duration = 10, closeButton = T, id = "time_wavelet", type = "warning", session = getDefaultReactiveDomain()))
+            shinyjs::delay(500, showNotification(paste0("The time needed to compute the wavelet with the current parameters is around ",time_text,"."), action = NULL, duration = 10, closeButton = T, id = "time_wavelet", type = "warning", session = getDefaultReactiveDomain()))
           } else {
-            shinyjs::delay(500, showNotification(HTML(paste0("The time needed to compute the wavelet with the current parameters is around ",time_needed," min.<br><br>WARNING: the server may kill the connection before the wavelet finishes!")), action = NULL, duration = 10, closeButton = T, id = "time_wavelet", type = "error", session = getDefaultReactiveDomain()))
+            shinyjs::delay(500, showNotification(HTML(paste0("The time needed to compute the wavelet with the current parameters is around ",time_text,".<br><br>WARNING: the server may kill the connection before the wavelet finishes!")), action = NULL, duration = 10, closeButton = T, id = "time_wavelet", type = "error", session = getDefaultReactiveDomain()))
           }
         } else {
-          shinyjs::delay(500, showNotification(paste0("The time needed to compute the wavelet with the current parameters is around ",time_needed," min."), action = NULL, duration = 10, closeButton = T, id = "time_wavelet", type = "warning", session = getDefaultReactiveDomain()))
+          shinyjs::delay(500, showNotification(paste0("The time needed to compute the wavelet with the current parameters is around ",time_text,"."), action = NULL, duration = 10, closeButton = T, id = "time_wavelet", type = "warning", session = getDefaultReactiveDomain()))
         }
       } else {
         showNotification(HTML(paste0("Invalid bounds to compute the wavelet.<br>Check the input values.")), action = NULL, duration = 10, closeButton = T, id = "bad_wavelet", type = "error", session = getDefaultReactiveDomain())
@@ -19198,6 +19181,52 @@ server <- function(input,output,session) {
       }
       trans[[paste0("apriori", type)]] <- tb
     }
+  }
+  #
+  # Wavelet helpers (copied from the retired mvcwt package, (C) 2013 Timothy H. Keitt, GPL)
+  get.nscales <- function(x) length(as.vector(unlist(x)))
+  get.min.scale <- function(x) 2 * median(diff(as.vector(unlist(x))))
+  get.max.scale <- function(x) diff(range(as.vector(unlist(x)))) / 2
+  log2Bins <- function(min, max, nbins) {
+    b <- seq(log2(min), log2(max), length = nbins + 1)
+    2 ^ ((b[-1] + b[-length(b)]) / 2)
+  }
+  regularize <- function(x, nsteps = length(as.vector(unlist(x)))) seq(min(x), max(x), length = nsteps)
+  #
+  Morlet <- function(x, y, scales, loc, scale.exp = 0.5, cutoff = 8) {
+    x0 <- x[1]
+    x <- as.numeric(x) - x0
+    loc <- as.numeric(loc) - x0
+    y <- as.numeric(y)
+    n <- length(x)
+    nloc <- length(loc)
+    z <- matrix(0 + 0i, nloc, length(scales))
+    amp <- matrix(NA_real_, nloc, length(scales))
+    for (k in seq_along(scales)) {
+      s <- scales[k]
+      phi <- 2 * pi * x / s
+      yv <- cbind(y * cos(phi), y * sin(phi), 1)
+      lo <- findInterval(loc - cutoff * s, x) + 1
+      hi <- findInterval(loc + cutoff * s, x)
+      len <- pmax(hi - lo + 1, 0)
+      if (sum(len) > 0.5 * n * nloc) {
+        S <- exp(-outer(loc, x, "-")^2 / (2 * s^2)) %*% yv
+      } else {
+        il <- rep.int(seq_len(nloc), len)
+        ij <- sequence(len, from = lo)
+        g <- exp(-(loc[il] - x[ij])^2 / (2 * s^2))
+        S <- matrix(0, nloc, 3)
+        S[unique(il), ] <- rowsum(g * yv[ij, , drop = F], il, reorder = T)
+      }
+      th <- 2 * pi * loc / s
+      zk <- complex(real = cos(th) * S[, 1] + sin(th) * S[, 2], imaginary = cos(th) * S[, 2] - sin(th) * S[, 1])
+      z[, k] <- zk / (pi^4 * s^scale.exp)
+      # sinusoid amplitude: 2|sum(g y e^-i)| / sum(g), undefined where the window holds less than one effective epoch
+      ok <- S[, 3] >= 1
+      amp[ok, k] <- 2 * Mod(zk[ok]) / S[ok, 3]
+      incProgress(0.9 / length(scales))
+    }
+    list(x = loc + x0, y = scales, z = array(z, dim = c(nloc, length(scales), 1)), amp = amp)
   }
 }
 
