@@ -569,6 +569,9 @@ ui <- fluidPage(theme = shinytheme("spacelab"), lang = "en",
                   tags$style(type = 'text/css', 'form.well { height: 96vh; overflow-y: auto; width: 100%}'),
                   tags$style(HTML("
                       #mobileMenuToggle { display: none; }
+                      #mobileMenuToggle .mm-plots { display: none; }
+                      body.sari-menu-open #mobileMenuToggle .mm-plots { display: inline; }
+                      body.sari-menu-open #mobileMenuToggle .mm-menu { display: none; }
                       body.sari-mobile #side-panel [class*='col-sm-']:has(> #plotAll) { display: none; }
                       body.sari-mobile #plotAll { display: none; }
                       body.sari-mobile .popover { max-width: 90vw; }
@@ -577,6 +580,7 @@ ui <- fluidPage(theme = shinytheme("spacelab"), lang = "en",
                       body.sari-mobile #mobilePlotTools .btn { flex: 0 1 33.3%; min-width: 0; padding-left: 4px; padding-right: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
                       body.sari-mobile.sari-help #mobilePlotTools { display: none; }
                       body.sari-select .shiny-plot-output[data-brush-id] { touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+                      body.sari-mobile:not(.sari-help) #main-panel { padding-bottom: 60px; }
                       @media (max-width: 767px) {
                         body.sari-mobile #about_file { overflow-wrap: anywhere; }
                         body.sari-mobile #about_file table { overflow-wrap: normal; }
@@ -699,7 +703,7 @@ ui <- fluidPage(theme = shinytheme("spacelab"), lang = "en",
                       
                       tags$button(id = "mobileMenuToggle", type = "button", class = "btn btn-primary",
                                   onclick = "document.body.classList.toggle('sari-menu-open');",
-                                  icon("bars"), "Menu / Plots"),
+                                  icon("bars"), span(class = "mm-menu", "Menu"), span(class = "mm-plots", "Plots")),
 
                       sidebarLayout(position = "left", fluid = T,
                                     div( id = "menu_all",
