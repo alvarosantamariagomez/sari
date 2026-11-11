@@ -567,6 +567,40 @@ ui <- fluidPage(theme = shinytheme("spacelab"), lang = "en",
                   ),
                   tags$style(type = "text/css", "#inline label{ display: table-cell; text-align: left; vertical-align: middle; padding: 0px 20px;} #inline .form-group { display: table-row; padding: 0px 20px;}"),
                   tags$style(type = 'text/css', 'form.well { height: 96vh; overflow-y: auto; width: 100%}'),
+                  tags$style(HTML("
+                      #mobileMenuToggle { display: none; }
+                      body.sari-mobile #side-panel [class*='col-sm-']:has(> #plotAll) { display: none; }
+                      body.sari-mobile #plotAll { display: none; }
+                      body.sari-mobile .popover { max-width: 90vw; }
+                      #mobilePlotTools { display: none; }
+                      body.sari-mobile #mobilePlotTools { display: flex; justify-content: flex-end; gap: 6px; position: fixed; bottom: 10px; right: 10px; width: calc(100% - 20px); max-width: 420px; z-index: 1025; opacity: 0.9; }
+                      body.sari-mobile #mobilePlotTools .btn { flex: 0 1 33.3%; min-width: 0; padding-left: 4px; padding-right: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+                      body.sari-mobile.sari-help #mobilePlotTools { display: none; }
+                      body.sari-select .shiny-plot-output[data-brush-id] { touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+                      @media (max-width: 767px) {
+                        body.sari-mobile #about_file { overflow-wrap: anywhere; }
+                        body.sari-mobile #about_file table { overflow-wrap: normal; }
+                        body.sari-mobile #about_file col { width: auto !important; }
+                        body.sari-mobile #about_file a > img { display: block; margin: 10px 0; }
+                        body.sari-mobile #mobileMenuToggle { display: block; }
+                        body.sari-mobile.sari-help #mobileMenuToggle { display: none; }
+                        body.sari-mobile #side-panel { position: fixed !important; top: 50px; bottom: 0; left: 0; width: 100% !important; height: auto !important; overflow-y: auto !important; margin: 0; padding-bottom: 60px; z-index: 1020; transform: translateX(-105%); transition: transform 0.2s; }
+                        body.sari-mobile.sari-menu-open #side-panel { transform: none; }
+                        body.sari-mobile.sari-menu-open #mobileSelect, body.sari-mobile.sari-menu-open #mobileZoom { display: none; }
+                        body.sari-mobile .navbar-nav { width: auto; }
+                        body.sari-mobile .navbar-nav li:nth-child(n) { width: auto; float: none; }
+                        body.sari-mobile .shiny-notification-message { left: 0; width: 100%; }
+                        body.sari-mobile .modal-dialog { margin-left: auto; margin-right: auto; }
+                        body.sari-mobile .modal { padding-left: 0 !important; padding-right: 0 !important; }
+                        body.sari-mobile #side-panel [class*='col-sm-'] { text-align: left !important; padding-left: 15px !important; padding-right: 15px !important; }
+                        body.sari-mobile #side-panel [class*='col-sm-']:has(> .btn) { float: left; width: auto; padding-right: 0 !important; padding-bottom: 12px !important; }
+                        body.sari-mobile .popover { position: fixed !important; top: 60px !important; left: 5% !important; width: 90%; max-width: 90%; max-height: calc(100% - 80px); overflow-y: auto; }
+                        body.sari-mobile .popover > .arrow { display: none; }
+                        body.sari-mobile .navbar-nav > li > a { padding-top: 6px; padding-bottom: 2px; }
+                        body.sari-mobile .navbar-fixed-top .navbar-collapse { max-height: calc(100vh - 60px); }
+                        body.sari-mobile #print_out, body.sari-mobile #download { margin-top: 0 !important; }
+                      }"
+                  )),
                   tags$style(".modal-body {padding: 10px}
                      .modal-content  {-webkit-border-radius: 6px !important;-moz-border-radius: 6px !important;border-radius: 6px !important;}
                      .modal-dialog { width: 90%; max-width: 600px; vertical-align: center;}
@@ -662,6 +696,10 @@ ui <- fluidPage(theme = shinytheme("spacelab"), lang = "en",
 
                 hidden(
                   div(id = "main_content",
+                      
+                      tags$button(id = "mobileMenuToggle", type = "button", class = "btn btn-primary",
+                                  onclick = "document.body.classList.toggle('sari-menu-open');",
+                                  icon("bars"), "Menu / Plots"),
 
                       sidebarLayout(position = "left", fluid = T,
                                     div( id = "menu_all",
@@ -2730,78 +2768,64 @@ server <- function(input,output,session) {
     info$local = Sys.getenv('SHINY_PORT') == "" || session$clientData$url_hostname == "127.0.0.1" # detect local connection
     if (length(input$isMobile) > 0 && input$isMobile) {
       cat(file = stderr(), mySession, "Mobile connection", "\n")
-      # cat(file = stderr(), mySession, "Screen size", input$size[1], "x", input$size[2], "\n")
-      # cat(file = stderr(), mySession, "Touchscreen", input$tactile, "\n")
-      shinyjs::hide(id = "menu")
-      shinyjs::hide(id = "localDir")
-      shinyjs::hide(selector = "#tab li a[data-value=1]")
-      shinyjs::hide(selector = "#tab li a[data-value=2]")
-      shinyjs::hide(selector = "#tab li a[data-value=3]")
-      shinyjs::hide(selector = "#tab li a[data-value=4]")
-      shinyjs::hide(selector = "#tab li a[data-value=5]")
-      shinyjs::hide(selector = "#tab li a[data-value=8]")
-      updateNavbarPage(session, "tab", selected = "6")
-      shinyjs::hide(selector = "#tab li a[data-value=6]")
-      shinyjs::hideElement(id = "side-panel", anim = F)
+      updateCollapse(session, id = "menu", close = 1)
       showModal(modalDialog(
         title = tags$h3("Dear SARI user"),
-        HTML("It is strongly discouraged to use SARI on small-screen devices.<br>Please, consider using a desktop connection instead."),
+        HTML("SARI is designed for desktop use with a mouse.<br><br>On mobile and touchscreen devices some functionalities may not work."),
         size = "m",
-        easyClose = F,
+        easyClose = T,
         fade = F
       ))
-      load_data(2)
-    } else {
-      if (info$local) { # local SARI session
-        load_data(0)
-        if (!is.null(dev.list())) dev.off()
-        shinyjs::show("localDir")
-        mySession <<- NULL
-      } else { # remote SARI session
-        if (verbosity > 1) cat(file = stderr(), mySession, "Screen size", input$size[1], "x", input$size[2], "\n")
-        if (verbosity > 1) cat(file = stderr(), mySession, "Pixel ratio", info$pixelratio, "\n")
-        if (verbosity > 1) cat(file = stderr(), mySession, "Touchscreen", input$tactile, "\n")
-        shinyjs::hide("localDir")
-        # welcome message on screen (deprecated)
-        if (isTRUE(info$welcome)) {
-          showNotification("<<< It is strongly recommended to read the help content at least once to avoid mistakes and to make the most of this tool.", action = NULL, duration = 10, closeButton = T, id = "point_to_help", type = "message", session = getDefaultReactiveDomain())
-          if (verbosity > 0) cat(file = stderr(), mySession, "Warning", "\n")
-          if (isTruthy(input$tactile)) {
-            if (input$tactile > 0) {
-              showModal(modalDialog(
-                title = tags$h3("Dear SARI user"),
-                HTML("It is strongly discouraged to use the touchscreen with SARI.<br>Please, consider using the mouse instead."),
-                size = "m",
-                easyClose = T,
-                fade = F
-              ))
-            }
-          }
-          info$welcome <- F
-        }
-        mySession <<- as.integer(runif(n = 1, min = 1, max = 999999)) # setting anonymous user' session id
-        load_data(4) # load the app
-      }
-      # setting the IU options that are defined at the server side
-      output$fileSeries1 <- renderUI({
-        tags$a(href = "SPOTGINS_CRAL00FRA.enu", "Show file example", targe = "_blank")
-      })
-      output$fileSeries2 <- renderUI({
-        NULL
-      })
-      output$sitelog <- renderUI({
-        tags$a(href = "cral00fra_20231110.log", "Show file example", target = "_blank")
-      })
-      output$station.info <- renderUI({
-        tags$a(href = "station.info", "Show file example", target = "_blank")
-      })
-      output$solnFile <- renderUI({
-        tags$a(href = "soln.snx", "Show file example", target = "_blank")
-      })
-      output$customFile <- renderUI({
-        tags$a(href = "steps.txt", "Show file example", target = "_blank")
-      })
     }
+    if (info$local) { # local SARI session
+      load_data(0)
+      if (!is.null(dev.list())) dev.off()
+      shinyjs::show("localDir")
+      mySession <<- NULL
+    } else { # remote SARI session
+      if (verbosity > 1) cat(file = stderr(), mySession, "Screen size", input$size[1], "x", input$size[2], "\n")
+      if (verbosity > 1) cat(file = stderr(), mySession, "Pixel ratio", info$pixelratio, "\n")
+      if (verbosity > 1) cat(file = stderr(), mySession, "Touchscreen", input$tactile, "\n")
+      shinyjs::hide("localDir")
+      # welcome message on screen (deprecated)
+      if (isTRUE(info$welcome)) {
+        showNotification("<<< It is strongly recommended to read the help content at least once to avoid mistakes and to make the most of this tool.", action = NULL, duration = 10, closeButton = T, id = "point_to_help", type = "message", session = getDefaultReactiveDomain())
+        if (verbosity > 0) cat(file = stderr(), mySession, "Warning", "\n")
+        if (isTruthy(input$tactile)) {
+          if (input$tactile > 0) {
+            showModal(modalDialog(
+              title = tags$h3("Dear SARI user"),
+              HTML("It is strongly discouraged to use the touchscreen with SARI.<br>Please, consider using the mouse instead."),
+              size = "m",
+              easyClose = T,
+              fade = F
+            ))
+          }
+        }
+        info$welcome <- F
+      }
+      mySession <<- as.integer(runif(n = 1, min = 1, max = 999999)) # setting anonymous user' session id
+      load_data(4) # load the app
+    }
+    # setting the IU options that are defined at the server side
+    output$fileSeries1 <- renderUI({
+      tags$a(href = "SPOTGINS_CRAL00FRA.enu", "Show file example", targe = "_blank")
+    })
+    output$fileSeries2 <- renderUI({
+      NULL
+    })
+    output$sitelog <- renderUI({
+      tags$a(href = "cral00fra_20231110.log", "Show file example", target = "_blank")
+    })
+    output$station.info <- renderUI({
+      tags$a(href = "station.info", "Show file example", target = "_blank")
+    })
+    output$solnFile <- renderUI({
+      tags$a(href = "soln.snx", "Show file example", target = "_blank")
+    })
+    output$customFile <- renderUI({
+      tags$a(href = "steps.txt", "Show file example", target = "_blank")
+    })
     info$intro <- F
   }, priority = 2000)
 
@@ -2812,12 +2836,7 @@ server <- function(input,output,session) {
   outputOptions(output, "download", suspendWhenHidden = F)
 
   output$about_file <- renderUI({
-    if (length(input$isMobile) > 0 && input$isMobile) {
-      file <- "www/about_mobile.md"
-    } else {
-      file <- "www/about.md"
-    }
-    withMathJax(includeMarkdown(file))
+    withMathJax(includeMarkdown("www/about.md"))
   })
 
   output$tab3D <- reactive({
@@ -8446,7 +8465,7 @@ server <- function(input,output,session) {
   
   # Observe URL ####
   observeEvent(c(session$clientData$url_search, input$isMobile), {
-    if (isTruthy(session$clientData$url_search) && length(input$isMobile) > 0 && !isTruthy(input$isMobile)) {
+    if (isTruthy(session$clientData$url_search) && length(input$isMobile) > 0) {
       if (!isTruthy(url$station)) {
         query <- parseQueryString(session$clientData$url_search)
         if (length(query) > 0) {
