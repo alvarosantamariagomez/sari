@@ -10284,8 +10284,10 @@ server <- function(input,output,session) {
         url$file2 <- file$secondary
         info$format2 <- 1
       } else if (as.numeric(input$format) < 4) {
-        updateRadioButtons(inputId = "format2", selected = 1)
-        info$format2 <- 1
+        if (!isTruthy(url$station2)) {
+          updateRadioButtons(inputId = "format2", selected = 1)
+          info$format2 <- 1
+        }
       } else {
         updateRadioButtons(inputId = "format2", selected = 4)
         info$format2 <- 4
