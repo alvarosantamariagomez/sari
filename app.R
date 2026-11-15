@@ -17748,9 +17748,9 @@ server <- function(input,output,session) {
                          } else if (series == 2) {
                            updateSelectizeInput(session, inputId = "station2", choices = stations_available, selected = "", options = list(placeholder = "Available stations", onInitialize = I('function() { this.setValue(""); }')), server = T)
                            if (input$sunits == 1) {
-                             updateTextInput(session, inputId = "scaleFactor", value = "0.001")
-                           } else {
                              updateTextInput(session, inputId = "scaleFactor", value = "1")
+                           } else {
+                             updateTextInput(session, inputId = "scaleFactor", value = "1000")
                            }
                          }
                          setProgress(value = 1)
