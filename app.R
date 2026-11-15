@@ -4200,7 +4200,7 @@ server <- function(input,output,session) {
     if (isTruthy(debug)) {
       debugMem()
     }
-  })
+  }, priority = 1)
 
   # Plot MIDAS histogram ####
   output$midas_hist1 <- output$midas_hist2 <- output$midas_hist3 <- renderPlot({
@@ -5346,7 +5346,7 @@ server <- function(input,output,session) {
 
   # Fit summary ####
   output$summary1 <- output$summary2 <- output$summary3 <- renderUI({
-    req(db1[[info$db1]], trans$res)
+    req(db1[[info$db1]])
       listTag <- list()
       # compute correlation between primary and secondary series
       if (input$optionSecondary == 1 && isTruthy(trans$y2)) {
@@ -5382,7 +5382,7 @@ server <- function(input,output,session) {
         listTag <- c(listTag, list(span(paste("Parameter units:", unit, "&", units))))
       }
       # show MIDAS estimate
-      if (isTruthy(input$midas)) {
+      if (isTruthy(input$midas) && isTruthy(trans$midas_vel)) {
         if (length(listTag) > 0) {
           listTag <- c(listTag, list(span("")))
         }
