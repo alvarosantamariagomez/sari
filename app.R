@@ -461,7 +461,7 @@ version <- "SARI noviembre 2026"
 servers <- list("", "RENAG", "FORMATERRE", "SONEL", "IGS", "EUREF", "EPOS", "NGL", "JPL", "EARTHSCOPE", "SIRGAS", "DORIS", "EOSTLS", "PSMSL")
 
 # UI ####
-ui <- fluidPage(theme = shinytheme("spacelab"), lang = "en",
+sariUI <- fluidPage(theme = shinytheme("spacelab"), lang = "en",
                 mobileDetect('isMobile'),
                 useShinyjs(),
                 extendShinyjs(text = showPopup, functions = c("showPopup")),
@@ -535,6 +535,7 @@ ui <- fluidPage(theme = shinytheme("spacelab"), lang = "en",
                   tags$script(src = "ddpcr.js"),
                   tags$head(tags$link(rel = "shortcut icon", href = "favicon.png")),
                   tags$meta(name = "application-name", content = "SARI"),
+                  tags$meta(name = "robots", content = "noindex, nofollow"),
                   tags$meta(name = "description", content = "Interactive & online GNSS position time series analysis tool"),
                   tags$meta(name = "keywords", content = "SARI,sari,GNSS,gnss,GPS,gps,time,series,analysis"),
                   tags$meta(name = "author", content = "Alvaro Santamaria-Gomez"),
@@ -2572,7 +2573,22 @@ ui <- fluidPage(theme = shinytheme("spacelab"), lang = "en",
                 )
 )
 
+# anonymize IPs before logging (IPv4: last octet zeroed, IPv6: first 3 groups kept)
+maskIP <- function(x) {
+  if (is.null(x)) return("unknown")
+  x <- gsub("(\\d+\\.\\d+\\.\\d+)\\.\\d+", "\\1.0", x)
+  gsub("(([0-9a-fA-F]{1,4}:){3})[0-9a-fA-F:]+", "\\1:", x)
+}
 
+# UI as a function of the HTTP request: runs on every GET of the page, before any session exists
+ui <- function(req) {
+  ua <- req$HTTP_USER_AGENT
+  if (is.null(ua) || !nzchar(ua) || grepl(bot_pattern, ua, ignore.case = T)) {
+    cat(file = stderr(), "Rejected bot/headless request, UA:", deparse(ua), "IP:", maskIP(req$HTTP_X_FORWARDED_FOR), "\n")
+    return(httpResponse(status = 403L, content_type = "text/plain", content = "Forbidden"))
+  }
+  sariUI
+}
 
 server <- function(input,output,session) {
   
