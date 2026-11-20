@@ -2973,11 +2973,13 @@ server <- function(input,output,session) {
     } else {
       req(info$stop)
     }
+    decs <- info$decimalsx
+    while (decs < 8 && abs(round(info$sampling, decs) - info$sampling) > 1e-3 * info$sampling) decs <- decs + 1
     line1 <- sprintf("Number of points = %d",info$points)
     line2 <- sprintf("Number of points removed = %d",removed)
-    line3 <- paste(sprintf("Series length = %.*f", info$decimalsx, info$length), units)
-    line4 <- sprintf("Series range = %.*f - %.*f",info$decimalsx, rangex[1], info$decimalsx, rangex[2])
-    line5 <- paste(sprintf("Series sampling = %.*f",info$decimalsx, info$sampling), units)
+    line3 <- paste(sprintf("Series length = %.*f", decs, info$length), units)
+    line4 <- sprintf("Series range = %.*f - %.*f", decs, rangex[1], decs, rangex[2])
+    line5 <- paste(sprintf("Series sampling = %.*f", decs, info$sampling), units)
     line6 <- sprintf("Series completeness = %.1f %%",100*(info$points - 1)/(info$length/info$sampling))
     HTML(paste("", line1, line2, line3, line4, line5, line6, sep = "<br/>"))
   })
@@ -10057,20 +10059,23 @@ server <- function(input,output,session) {
                        if (input$sigmas) {
                          averaged <- sapply(1:w, function(p) average(p, x = x, y1 = orig$y1, sy1 = orig$sy1, st1 = orig$status1, tol = tolerance, w = w, s = inputs$step, second = F, sigmas = T), simplify = T)
                          db1$resampled <- na.omit(data.frame(x1 = averaged[1,], y1 = averaged[2,], sy1 = averaged[3,]))
-                         db1$resampled$x1 <- as.numeric(format(db1$resampled$x1, digits = 2, nsmall = info$decimalsx, trim = F, scientific = F, width = info$decimalsx))
+                         nsx <- max(info$decimalsx, decimalplaces(inputs$step, 0))
+                         db1$resampled$x1 <- round(db1$resampled$x1, nsx)
                          db1$resampled$y1 <- as.numeric(format(db1$resampled$y1, digits = 2, nsmall = info$decimalsy, trim = F, scientific = info$scientific, width = info$decimalsy))
                          db1$resampled$sy1 <- as.numeric(format(db1$resampled$sy1, digits = 2, nsmall = info$decimalsy, trim = F, scientific = info$scientific, width = info$decimalsy))
                        } else {
                          averaged <- sapply(1:w, function(p) average(p, x = x, y1 = orig$y1, st1 = orig$status1, tol = tolerance, w = w, s = inputs$step, second = F, sigmas = F), simplify = T)
                          db1$resampled <- na.omit(data.frame(x1 = averaged[1,], y1 = averaged[2,], sy1 = rep(1, length(averaged[1,]))))
-                         db1$resampled$x1 <- as.numeric(format(db1$resampled$x1, digits = 2, nsmall = info$decimalsx, trim = F, scientific = F, width = info$decimalsx))
+                         nsx <- max(info$decimalsx, decimalplaces(inputs$step, 0))
+                         db1$resampled$x1 <- round(db1$resampled$x1, nsx)
                          db1$resampled$y1 <- as.numeric(format(db1$resampled$y1, digits = 2, nsmall = info$decimalsy, trim = F, scientific = info$scientific, width = info$decimalsy))
                        }
                      } else {
                        if (input$sigmas) {
                          averaged <- sapply(1:w, function(p) average(p, x = x, y1 = orig$y1, y2 = orig$y2, y3 = orig$y3, sy1 = orig$sy1, sy2 = orig$sy2, sy3 = orig$sy3, st1 = orig$status1, st2 = orig$status2, st3 = orig$status3, tol = tolerance, w = w, s = inputs$step, second = F, sigmas = T), simplify = T)
                          db1$resampled <- na.omit(data.frame(x1 = averaged[1,], y1 = averaged[2,], y2 = averaged[3,], y3 = averaged[4,], sy1 = averaged[5,], sy2 = averaged[6,], sy3 = averaged[7,]))
-                         db1$resampled$x1 <- as.numeric(format(db1$resampled$x1, digits = 2, nsmall = info$decimalsx, trim = F, scientific = F, width = info$decimalsx))
+                         nsx <- max(info$decimalsx, decimalplaces(inputs$step, 0))
+                         db1$resampled$x1 <- round(db1$resampled$x1, nsx)
                          db1$resampled$y1 <- as.numeric(format(db1$resampled$y1, digits = 2, nsmall = info$decimalsy, trim = F, scientific = info$scientific, width = info$decimalsy))
                          db1$resampled$y2 <- as.numeric(format(db1$resampled$y2, digits = 2, nsmall = info$decimalsy, trim = F, scientific = info$scientific, width = info$decimalsy))
                          db1$resampled$y3 <- as.numeric(format(db1$resampled$y3, digits = 2, nsmall = info$decimalsy, trim = F, scientific = info$scientific, width = info$decimalsy))
@@ -10080,7 +10085,8 @@ server <- function(input,output,session) {
                        } else {
                          averaged <- sapply(1:w, function(p) average(p, x = x, y1 = orig$y1, y2 = orig$y2, y3 = orig$y3, st1 = orig$status1, st2 = orig$status2, st3 = orig$status3, tol = tolerance, w = w, s = inputs$step, second = F, sigmas = F), simplify = T)
                          db1$resampled <- na.omit(data.frame(x1 = averaged[1,], y1 = averaged[2,], y2 = averaged[3,], y3 = averaged[4,], sy1 = rep(1, length(averaged[1,])), sy2 = rep(1, length(averaged[1,])), sy3 = rep(1, length(averaged[1,]))))
-                         db1$resampled$x1 <- as.numeric(format(db1$resampled$x1, digits = 2, nsmall = info$decimalsx, trim = F, scientific = F, width = info$decimalsx))
+                         nsx <- max(info$decimalsx, decimalplaces(inputs$step, 0))
+                         db1$resampled$x1 <- round(db1$resampled$x1, nsx)
                          db1$resampled$y1 <- as.numeric(format(db1$resampled$y1, digits = 2, nsmall = info$decimalsy, trim = F, scientific = info$scientific, width = info$decimalsy))
                          db1$resampled$y2 <- as.numeric(format(db1$resampled$y2, digits = 2, nsmall = info$decimalsy, trim = F, scientific = info$scientific, width = info$decimalsy))
                          db1$resampled$y3 <- as.numeric(format(db1$resampled$y3, digits = 2, nsmall = info$decimalsy, trim = F, scientific = info$scientific, width = info$decimalsy))
@@ -10093,11 +10099,23 @@ server <- function(input,output,session) {
       } else if (input$tunits == 2) {
         db1$resampled$x2 <- db1$resampled$x1
         db1$resampled$x3 <- week2year(db1$resampled$x1)
-        db1$resampled$x1 <- week2mjd(db1$resampled$x1)
+        db1$resampled$x1 <- as.numeric(sprintf("%.*f", max(0, ceiling(-log10(inputs$step * 7)) + 2), db1$resampled$x2 * 7 + 44244))
       } else if (input$tunits == 3) {
         db1$resampled$x3 <- db1$resampled$x1
         db1$resampled$x2 <- year2week(db1$resampled$x1)
-        db1$resampled$x1 <- year2mjd(db1$resampled$x1)
+        # keep enough day decimals to resolve the averaging step
+        dd <- max(0, ceiling(-log10(inputs$step * daysInYear)) + 2)
+        db1$resampled$x1 <- as.numeric(sprintf("%.*f", dd, as.numeric(difftime(date_decimal(db1$resampled$x3), as.POSIXct("1858-11-17", tz = "GMT"), units = "days"))))
+      }
+      ndup <- sum(duplicated(db1$resampled$x1))
+      if (ndup > 0) {
+        if (verbosity > 0) cat(file = stderr(), mySession, "Averaging primary series: duplicated epochs after resampling:", ndup, "of", length(db1$resampled$x1), "\n")
+        db1$resampled <- NULL
+        info$step <- info$step0 <- NULL
+        info$db1 <- "original"
+        updateTextInput(session, inputId = "step", value = "")
+        shinyjs::delay(300, showNotification(HTML(paste0("The averaged series contains ", ndup, " duplicated epochs.<br>The resampling period is too small for the time resolution of the series.<br>The averaged series has been discarded.")), action = NULL, duration = 10, closeButton = T, id = "bad_window", type = "error", session = getDefaultReactiveDomain()))
+        req(info$stop)
       }
       info$db1 <- "resampled"
       db1$resampled$status1 <- db1$resampled$status2 <- db1$resampled$status3 <- rep(T, length(db1$resampled$x1))
@@ -10182,33 +10200,25 @@ server <- function(input,output,session) {
                          if (input$sigmas) {
                            averaged <- sapply(1:w, function(p) average(p, x = x, y1 = orig$y1, sy1 = orig$sy1, tol = tolerance, w = w, s = inputs$step2, second = T, sigmas = T), simplify = T)
                            db2$resampled <- na.omit(data.frame(x1 = averaged[1,], y1 = averaged[2,], sy1 = averaged[3,]))
-                           db2$resampled$x1 <- as.numeric(format(db2$resampled$x1, nsmall = info$decimalsx, trim = F, scientific = F, width = info$decimalsx))
-                           # db2$resampled$y1 <- as.numeric(formatting(db2$resampled$y1,0))
-                           # db2$resampled$sy1 <- as.numeric(formatting(db2$resampled$sy1,0))
+                           nsx <- max(info$decimalsx, decimalplaces(inputs$step2, 0))
+                           db2$resampled$x1 <- round(db2$resampled$x1, nsx)
                          } else {
                            averaged <- sapply(1:w, function(p) average(p, x = x, y1 = orig$y1, tol = tolerance, w = w, s = inputs$step2, second = T, sigmas = F), simplify = T)
                            db2$resampled <- na.omit(data.frame(x1 = averaged[1,], y1 = averaged[2,], sy1 = rep(1, length(averaged[1,]))))
-                           db2$resampled$x1 <- as.numeric(format(db2$resampled$x1, nsmall = info$decimalsx, trim = F, scientific = F, width = info$decimalsx))
-                           # db2$resampled$y1 <- as.numeric(formatting(db2$resampled$y1,0))
+                           nsx <- max(info$decimalsx, decimalplaces(inputs$step2, 0))
+                           db2$resampled$x1 <- round(db2$resampled$x1, nsx)
                          }
                        } else {
                          if (input$sigmas) {
                            averaged <- sapply(1:w, function(p) average(p, x = x, y1 = orig$y1, y2 = orig$y2, y3 = orig$y3, sy1 = orig$sy1, sy2 = orig$sy2, sy3 = orig$sy3, tol = tolerance, w = w, s = inputs$step2, second = T, sigmas = T), simplify = T)
                            db2$resampled <- na.omit(data.frame(x1 = averaged[1,], y1 = averaged[2,], y2 = averaged[3,], y3 = averaged[4,], sy1 = averaged[5,], sy2 = averaged[6,], sy3 = averaged[7,]))
-                           db2$resampled$x1 <- as.numeric(format(db2$resampled$x1, nsmall = info$decimalsx, trim = F, scientific = F, width = info$decimalsx))
-                           # db2$resampled$y1 <- as.numeric(formatting(db2$resampled$y1,0))
-                           # db2$resampled$y2 <- as.numeric(formatting(db2$resampled$y2,0))
-                           # db2$resampled$y3 <- as.numeric(formatting(db2$resampled$y3,0))
-                           # db2$resampled$sy1 <- as.numeric(formatting(db2$resampled$sy1,0))
-                           # db2$resampled$sy2 <- as.numeric(formatting(db2$resampled$sy2,0))
-                           # db2$resampled$sy3 <- as.numeric(formatting(db2$resampled$sy3,0))
+                           nsx <- max(info$decimalsx, decimalplaces(inputs$step2, 0))
+                           db2$resampled$x1 <- round(db2$resampled$x1, nsx)
                          } else {
                            averaged <- sapply(1:w, function(p) average(p, x = x, y1 = orig$y1, y2 = orig$y2, y3 = orig$y3, tol = tolerance, w = w, s = inputs$step2, second = T, sigmas = F), simplify = T)
                            db2$resampled <- na.omit(data.frame(x1 = averaged[1,], y1 = averaged[2,], y2 = averaged[3,], y3 = averaged[4,], sy1 = rep(1, length(averaged[1,])), sy2 = rep(1, length(averaged[1,])), sy3 = rep(1, length(averaged[1,]))))
-                           db2$resampled$x1 <- as.numeric(format(db2$resampled$x1, nsmall = info$decimalsx, trim = F, scientific = F, width = info$decimalsx))
-                           # db2$resampled$y1 <- as.numeric(formatting(db2$resampled$y1,0))
-                           # db2$resampled$y2 <- as.numeric(formatting(db2$resampled$y2,0))
-                           # db2$resampled$y3 <- as.numeric(formatting(db2$resampled$y3,0))
+                           nsx <- max(info$decimalsx, decimalplaces(inputs$step2, 0))
+                           db2$resampled$x1 <- round(db2$resampled$x1, nsx)
                          }
                        }
                      })
@@ -10221,17 +10231,28 @@ server <- function(input,output,session) {
         } else if (input$tunits == 2) {
           db2$resampled$x2 <- db2$resampled$x1
           db2$resampled$x3 <- week2year(db2$resampled$x1)
-          db2$resampled$x1 <- week2mjd(db2$resampled$x1)
+          db2$resampled$x1 <- as.numeric(sprintf("%.*f", max(0, ceiling(-log10(inputs$step2 * 7)) + 2), db2$resampled$x2 * 7 + 44244))
           info$samplingRaw2[2] <- min(diff(db2$resampled$x2,1))
           info$samplingRaw2[1] <- info$samplingRaw2[2]*7
           info$samplingRaw2[3] <- info$samplingRaw2[1]/daysInYear
         } else if (input$tunits == 3) {
           db2$resampled$x3 <- db2$resampled$x1
           db2$resampled$x2 <- year2week(db2$resampled$x1)
-          db2$resampled$x1 <- year2mjd(db2$resampled$x1)
+          dd <- max(0, ceiling(-log10(inputs$step2 * daysInYear)) + 2)
+          db2$resampled$x1 <- as.numeric(sprintf("%.*f", dd, as.numeric(difftime(date_decimal(db2$resampled$x3), as.POSIXct("1858-11-17", tz = "GMT"), units = "days"))))
           info$samplingRaw2[3] <- min(diff(db2$resampled$x3,1))
           info$samplingRaw2[1] <- info$samplingRaw2[3]*daysInYear
           info$samplingRaw2[2] <- info$samplingRaw2[1]/7
+        }
+        ndup <- sum(duplicated(db2$resampled$x1))
+        if (ndup > 0) {
+          if (verbosity > 0) cat(file = stderr(), mySession, "Averaging secondary series: duplicated epochs after resampling:", ndup, "of", length(db2$resampled$x1), "\n")
+          db2$resampled <- NULL
+          info$step2 <- NULL
+          info$db2 <- "original"
+          updateTextInput(session, inputId = "step2", value = "")
+          shinyjs::delay(300, showNotification(HTML(paste0("The averaged series contains ", ndup, " duplicated epochs.<br>The resampling period is too small for the time resolution of the series.<br>The averaged series has been discarded.")), action = NULL, duration = 10, closeButton = T, id = "bad_window", type = "error", session = getDefaultReactiveDomain()))
+          req(info$stop)
         }
         info$db2 <- "resampled"
       } else {
@@ -18410,12 +18431,13 @@ server <- function(input,output,session) {
     T
   }
   #
-  updateFullModel <- function(x1, fun, n) {
-    key <- c(x1[1], x1[length(x1)], info$samplingRaw[1], n)
+  updateFullModel <- function(xg, gridUnit, fun, n) {
+    key <- c(xg[1], xg[length(xg)], info$samplingRaw[gridUnit], gridUnit, n)
     failed <- F
-    # MJD grid: rebuilt only when the epoch range or sampling changes
+    # grid regular in its own unit, converted to MJD; rebuilt only when the epoch range or sampling changes
     if (is.null(trans$fullModelMjd) || !identical(key, trans$fullModelKey)) {
-      mjd <- x1[1] + (seq_len(n) - 1) * info$samplingRaw[1]
+      grid <- xg[1] + (seq_len(n) - 1) * info$samplingRaw[gridUnit]
+      mjd <- if (gridUnit == 1) grid else if (gridUnit == 2) week2mjd(grid) else year2mjd(grid)
       trans$fullModel <- NULL
       if (all(is.finite(mjd))) {
         trans$fullModelMjd <- mjd
@@ -18470,10 +18492,12 @@ server <- function(input,output,session) {
     removeNotification("bad_gaps")
     removeNotification("bad_fullgrid")
     removeNotification("grid_mismatch")
-    info$decimalsy <- info$decimalsyList[as.numeric(input$tab)]
-    info$scientific <- info$scientificList[as.numeric(input$tab)]
+    tabY <- min(as.numeric(input$tab), 4)
+    info$decimalsy <- info$decimalsyList[tabY]
+    info$scientific <- info$scientificList[tabY]
     info$points <- length(x)
     info$sampling <- info$samplingRaw[as.numeric(input$tunits)]
+    cat(file = stderr(), mySession, "DEBUG sampling:", info$samplingRaw, "decimalsx:", info$decimalsx, "x1:", head(db1[[info$db1]]$x1), "\n")
     if (!isTruthy(info$sampling0)) {
       info$sampling0 <- info$sampling
     }
@@ -18490,13 +18514,20 @@ server <- function(input,output,session) {
       x1 <- year2mjd(x)
       fun <- "mjd2year"
     }
-    times <- round(diff(x1)/info$samplingRaw[1], digits = 1)
+    # select the unit in which the sampling is regular
+    gridUnit <- if (identical(info$db1, "resampled") && isTruthy(info$stepUnit)) as.numeric(info$stepUnit) else 1
+    if (gridUnit == as.numeric(input$tunits)) {
+      xg <- x
+    } else {
+      xg <- db1[[info$db1]][[paste0("x", gridUnit)]][match(x, db1[[info$db1]][[paste0("x", input$tunits)]])]
+    }
+    times <- round(diff(xg)/info$samplingRaw[gridUnit], digits = 1)
     if (isTruthy(times) && is.logical(length(times) > 1 && all(!is.na(times)) && all(times > .Machine$double.eps) && all(!is.infinite(times)) && all(times == floor(times)))) {
       if (length(times) > 1 && all(!is.na(times)) && all(times > .Machine$double.eps) && all(!is.infinite(times)) && all(times == floor(times))) {
         pos <- c(1, 1 + cumsum(times))
         trans$gaps <- rep(F, pos[length(pos)])
         trans$gaps[pos] <- T
-        updateFullModel(x1, fun, length(trans$gaps))
+        updateFullModel(xg, gridUnit, fun, length(trans$gaps))
         if (!is.null(trans$fullModel) && sum(trans$gaps) == length(x)) {
           if (max(abs(trans$fullModel$x[trans$gaps] - x)) < 0.5 * info$sampling) {
             trans$fullModel$x[trans$gaps] <- x
@@ -18540,7 +18571,9 @@ server <- function(input,output,session) {
       }
       trans$gaps <- rep(T, length(x))
     }
+    sci <- info$scientific
     info$decimalsx <- decimalplaces(x,0)
+    info$scientific <- sci
     if (!isTruthy(input$tunits) || input$tunits == 3) {
       info$tunits.label <- "years"
     } else if (input$tunits == 1) {
