@@ -13896,8 +13896,8 @@ server <- function(input,output,session) {
                 info$samplingRaw[3] <- info$samplingRaw[1]/daysInYear
               } else {
                 info$samplingRaw2[1] <- min(diff(days,1))
-                info$samplingRaw2[2] <- info$samplingRaw[1]/7
-                info$samplingRaw2[3] <- info$samplingRaw[1]/daysInYear
+                info$samplingRaw2[2] <- info$samplingRaw2[1]/7
+                info$samplingRaw2[3] <- info$samplingRaw2[1]/daysInYear
               }
             } else if (server == "SONEL") {
               if (series == 1) {
@@ -13914,8 +13914,8 @@ server <- function(input,output,session) {
                 info$samplingRaw[2] <- info$samplingRaw[1]/7
               } else {
                 info$samplingRaw2[3] <- min(diff(extracted$x3,1))
-                info$samplingRaw2[1] <- info$samplingRaw[3]*daysInYear
-                info$samplingRaw2[2] <- info$samplingRaw[1]/7
+                info$samplingRaw2[1] <- info$samplingRaw2[3]*daysInYear
+                info$samplingRaw2[2] <- info$samplingRaw2[1]/7
               }
             } else if (server == "SIRGAS") {
               if (series == 1) {
@@ -13933,8 +13933,8 @@ server <- function(input,output,session) {
                 info$samplingRaw[3] <- info$samplingRaw[1]/daysInYear
               } else {
                 info$samplingRaw2[1] <- min(diff(days,1))
-                info$samplingRaw2[2] <- info$samplingRaw[1]/7
-                info$samplingRaw2[3] <- info$samplingRaw[1]/daysInYear
+                info$samplingRaw2[2] <- info$samplingRaw2[1]/7
+                info$samplingRaw2[3] <- info$samplingRaw2[1]/daysInYear
               }
             } else if (server == "IGS") {
               if (series == 1) {
@@ -13951,8 +13951,8 @@ server <- function(input,output,session) {
                 info$samplingRaw[3] <- info$samplingRaw[1]/daysInYear
               } else {
                 info$samplingRaw2[1] <- min(diff(tableAll[,1],1))
-                info$samplingRaw2[2] <- info$samplingRaw[1]/7
-                info$samplingRaw2[3] <- info$samplingRaw[1]/daysInYear
+                info$samplingRaw2[2] <- info$samplingRaw2[1]/7
+                info$samplingRaw2[3] <- info$samplingRaw2[1]/daysInYear
               }
             } else if (isTruthy(spotgins2) || isTruthy(spotgins3)) { # SPOTGINS series
               if (series == 1) {
@@ -13961,12 +13961,11 @@ server <- function(input,output,session) {
                 info$tunits.known2 <- T
               }
               extracted$x1 <- as.numeric(sprintf("%.*f", 1, tableAll[,1]))
+              extracted$x3 <- mjd2year(extracted$x1)
               if (isTruthy(spotgins2)) {
                 extracted$x2 <- as.numeric(sprintf("%.*f", 2, difftime(strptime(tableAll[,8], format = '%Y%m%d', tz = "GMT"), strptime(paste(sprintf("%08d",19800106),sprintf("%06d",000000)),format = '%Y%m%d %H%M%S', tz = "GMT"), units = "weeks")))
-                extracted$x3 <- as.numeric(sprintf("%.*f", 4, tableAll[,9]))
               } else if (isTruthy(spotgins3)) {
                 extracted$x2 <- as.numeric(sprintf("%.*f", 2, difftime(strptime(tableAll[,11], format = '%Y-%m-%d', tz = "GMT"), strptime(paste(sprintf("%08d",19800106),sprintf("%06d",000000)),format = '%Y%m%d %H%M%S', tz = "GMT"), units = "weeks")))
-                extracted$x3 <- as.numeric(sprintf("%.*f", 4, tableAll[,12]))
               }
               if (series == 1) {
                 info$samplingRaw[1] <- min(diff(tableAll[,1],1))
@@ -13974,8 +13973,8 @@ server <- function(input,output,session) {
                 info$samplingRaw[3] <- info$samplingRaw[1]/daysInYear
               } else {
                 info$samplingRaw2[1] <- min(diff(tableAll[,1],1))
-                info$samplingRaw2[2] <- info$samplingRaw[1]/7
-                info$samplingRaw2[3] <- info$samplingRaw[1]/daysInYear
+                info$samplingRaw2[2] <- info$samplingRaw2[1]/7
+                info$samplingRaw2[3] <- info$samplingRaw2[1]/daysInYear
               }
             } else if (server == "EARTHSCOPE") {
               if (series == 1) {
@@ -13992,8 +13991,8 @@ server <- function(input,output,session) {
                 info$samplingRaw[3] <- info$samplingRaw[1]/daysInYear
               } else {
                 info$samplingRaw2[1] <- min(diff(extracted$x1,1))
-                info$samplingRaw2[2] <- info$samplingRaw[1]/7
-                info$samplingRaw2[3] <- info$samplingRaw[1]/daysInYear
+                info$samplingRaw2[2] <- info$samplingRaw2[1]/7
+                info$samplingRaw2[3] <- info$samplingRaw2[1]/daysInYear
               }
             } else if (server == "EUREF") {
               if (series == 1) {
@@ -14010,8 +14009,8 @@ server <- function(input,output,session) {
                 info$samplingRaw[3] <- info$samplingRaw[1]/daysInYear
               } else {
                 info$samplingRaw2[1] <- min(diff(extracted$x1,1))
-                info$samplingRaw2[2] <- info$samplingRaw[1]/7
-                info$samplingRaw2[3] <- info$samplingRaw[1]/daysInYear
+                info$samplingRaw2[2] <- info$samplingRaw2[1]/7
+                info$samplingRaw2[3] <- info$samplingRaw2[1]/daysInYear
               }
             } else if (server == "EOSTLS") {
               if (series == 1) {
@@ -14028,8 +14027,8 @@ server <- function(input,output,session) {
                 info$samplingRaw[3] <- info$samplingRaw[1]/daysInYear
               } else {
                 info$samplingRaw2[1] <- min(diff(tableAll[,1],1))
-                info$samplingRaw2[2] <- info$samplingRaw[1]/7
-                info$samplingRaw2[3] <- info$samplingRaw[1]/daysInYear
+                info$samplingRaw2[2] <- info$samplingRaw2[1]/7
+                info$samplingRaw2[3] <- info$samplingRaw2[1]/daysInYear
               }
             } else { #plain ENU series
               # ISO 8601 dates
@@ -14048,8 +14047,8 @@ server <- function(input,output,session) {
                   info$samplingRaw[3] <- info$samplingRaw[1]/daysInYear
                 } else {
                   info$samplingRaw2[1] <- min(diff(extracted$x1,1))
-                  info$samplingRaw2[2] <- info$samplingRaw[1]/7
-                  info$samplingRaw2[3] <- info$samplingRaw[1]/daysInYear
+                  info$samplingRaw2[2] <- info$samplingRaw2[1]/7
+                  info$samplingRaw2[3] <- info$samplingRaw2[1]/daysInYear
                 }
               } else {
                 if (!isTruthy(input$tunits)) {
@@ -14074,8 +14073,8 @@ server <- function(input,output,session) {
                     info$samplingRaw[3] <- info$samplingRaw[1]/daysInYear
                   } else {
                     info$samplingRaw2[1] <- min(diff(extracted$x1,1))
-                    info$samplingRaw2[2] <- info$samplingRaw[1]/7
-                    info$samplingRaw2[3] <- info$samplingRaw[1]/daysInYear
+                    info$samplingRaw2[2] <- info$samplingRaw2[1]/7
+                    info$samplingRaw2[3] <- info$samplingRaw2[1]/daysInYear
                   }
                 } else if (input$tunits == 2) {
                   extracted$x2 <- tableAll[,1]
@@ -14094,8 +14093,8 @@ server <- function(input,output,session) {
                     info$samplingRaw[3] <- info$samplingRaw[1]/daysInYear
                   } else {
                     info$samplingRaw2[2] <- min(diff(extracted$x2,1))
-                    info$samplingRaw2[1] <- info$samplingRaw[2]*7
-                    info$samplingRaw2[3] <- info$samplingRaw[1]/daysInYear
+                    info$samplingRaw2[1] <- info$samplingRaw2[2]*7
+                    info$samplingRaw2[3] <- info$samplingRaw2[1]/daysInYear
                   }
                 } else if (input$tunits == 3) {
                   extracted$x3 <- tableAll[,1]
@@ -14114,8 +14113,8 @@ server <- function(input,output,session) {
                     info$samplingRaw[2] <- info$samplingRaw[1]/7
                   } else {
                     info$samplingRaw2[3] <- min(diff(extracted$x3,1))
-                    info$samplingRaw2[1] <- info$samplingRaw[3]*daysInYear
-                    info$samplingRaw2[2] <- info$samplingRaw[1]/7
+                    info$samplingRaw2[1] <- info$samplingRaw2[3]*daysInYear
+                    info$samplingRaw2[2] <- info$samplingRaw2[1]/7
                   }
                 }
               }
@@ -14157,8 +14156,8 @@ server <- function(input,output,session) {
           info$samplingRaw[3] <- info$samplingRaw[1]/daysInYear
         } else {
           info$samplingRaw2[1] <- min(diff(tableAll[,3],1))
-          info$samplingRaw2[2] <- info$samplingRaw[1]/7
-          info$samplingRaw2[3] <- info$samplingRaw[1]/daysInYear
+          info$samplingRaw2[2] <- info$samplingRaw2[1]/7
+          info$samplingRaw2[3] <- info$samplingRaw2[1]/daysInYear
         }
       }
     ## NGL ####
@@ -14180,8 +14179,8 @@ server <- function(input,output,session) {
           info$samplingRaw[3] <- info$samplingRaw[1]/daysInYear
         } else {
           info$samplingRaw2[1] <- min(diff(extracted$x1,1))
-          info$samplingRaw2[2] <- info$samplingRaw[1]/7
-          info$samplingRaw2[3] <- info$samplingRaw[1]/daysInYear
+          info$samplingRaw2[2] <- info$samplingRaw2[1]/7
+          info$samplingRaw2[3] <- info$samplingRaw2[1]/daysInYear
         }
         if (isTruthy(swap)) {
           extracted$y2 <- tableAll[,8] - tableAll[1,8] + tableAll[,9] #East
@@ -14229,8 +14228,8 @@ server <- function(input,output,session) {
                   info$samplingRaw[3] <- info$samplingRaw[1]/daysInYear
                 } else {
                   info$samplingRaw2[1] <- min(diff(extracted$x1,1))
-                  info$samplingRaw2[2] <- info$samplingRaw[1]/7
-                  info$samplingRaw2[3] <- info$samplingRaw[1]/daysInYear
+                  info$samplingRaw2[2] <- info$samplingRaw2[1]/7
+                  info$samplingRaw2[3] <- info$samplingRaw2[1]/daysInYear
                 }
               } else if (server == "PSMSL") {
                 if (series == 1) {
@@ -14247,8 +14246,8 @@ server <- function(input,output,session) {
                   info$samplingRaw[2] <- info$samplingRaw[1]/7
                 } else {
                   info$samplingRaw2[3] <- min(diff(extracted$x3,1))
-                  info$samplingRaw2[1] <- info$samplingRaw[3]*daysInYear
-                  info$samplingRaw2[2] <- info$samplingRaw[1]/7
+                  info$samplingRaw2[1] <- info$samplingRaw2[3]*daysInYear
+                  info$samplingRaw2[2] <- info$samplingRaw2[1]/7
                 }
               } else {
                 if (!isTruthy(input$tunits)) {
@@ -14267,8 +14266,8 @@ server <- function(input,output,session) {
                       info$samplingRaw[3] <- info$samplingRaw[1]/daysInYear
                     } else {
                       info$samplingRaw2[1] <- min(diff(extracted$x1,1))
-                      info$samplingRaw2[2] <- info$samplingRaw[1]/7
-                      info$samplingRaw2[3] <- info$samplingRaw[1]/daysInYear
+                      info$samplingRaw2[2] <- info$samplingRaw2[1]/7
+                      info$samplingRaw2[3] <- info$samplingRaw2[1]/daysInYear
                     }
                   } else if (input$tunits == 2) {
                     extracted$x2 <- extracted$x1
@@ -14280,8 +14279,8 @@ server <- function(input,output,session) {
                       info$samplingRaw[3] <- info$samplingRaw[1]/daysInYear
                     } else {
                       info$samplingRaw2[2] <- min(diff(extracted$x2,1))
-                      info$samplingRaw2[1] <- info$samplingRaw[2]*7
-                      info$samplingRaw2[3] <- info$samplingRaw[1]/daysInYear
+                      info$samplingRaw2[1] <- info$samplingRaw2[2]*7
+                      info$samplingRaw2[3] <- info$samplingRaw2[1]/daysInYear
                     }
                   } else if (input$tunits == 3) {
                     extracted$x3 <- extracted$x1
@@ -14293,8 +14292,8 @@ server <- function(input,output,session) {
                       info$samplingRaw[2] <- info$samplingRaw[1]/7
                     } else {
                       info$samplingRaw2[3] <- min(diff(extracted$x3,1))
-                      info$samplingRaw2[1] <- info$samplingRaw[3]*daysInYear
-                      info$samplingRaw2[2] <- info$samplingRaw[1]/7
+                      info$samplingRaw2[1] <- info$samplingRaw2[3]*daysInYear
+                      info$samplingRaw2[2] <- info$samplingRaw2[1]/7
                     }
                   }
                 } else {
