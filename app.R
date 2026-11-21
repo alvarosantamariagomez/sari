@@ -1252,7 +1252,7 @@ sariUI <- fluidPage(theme = shinytheme("spacelab"), lang = "en",
                                                                               condition = "output.series2",
                                                                               fluidRow(
                                                                                 column(12,
-                                                                                       radioButtons(inputId = "optionSecondary", 
+                                                                                       radioButtons(inputId = "optionSecondary",
                                                                                                     div("Secondary series option",
                                                                                                         helpPopup("None: hides the secondary series<br/>
                                                                                                                 Show: plots the secondary series underneath the primary series, in green color on the right axis<br/>
@@ -1386,7 +1386,7 @@ sariUI <- fluidPage(theme = shinytheme("spacelab"), lang = "en",
                                                                         ),
                                                                         fluidRow(
                                                                           conditionalPanel(
-                                                                            condition = "input.euler == true && input.format == 1",
+                                                                            condition = "(input.euler || input.gia) && input.format == 1",
                                                                             column(6,
                                                                                    div("Select NEU or ENU format:")
                                                                             ),
@@ -1397,10 +1397,10 @@ sariUI <- fluidPage(theme = shinytheme("spacelab"), lang = "en",
                                                                           conditionalPanel(
                                                                             condition = "input.euler == true && input.format == 4",
                                                                             column(6,
-                                                                                   div("Select component of 1D series:")
+                                                                                   div("Select the component of the 1D series:")
                                                                             ),
                                                                             column(6,
-                                                                                   radioButtons(inputId = "neu1D", label = NULL, choices = list("North" = 1, "East" = 2, "Up" = 3), selected = 1, inline = T, width = NULL, choiceNames = NULL, choiceValues = NULL) |> autoCompleteOff()
+                                                                                   radioButtons(inputId = "neu1D", label = NULL, choices = list("East" = 1, "North" = 2, "Up" = 3), selected = 1, inline = T, width = NULL, choiceNames = NULL, choiceValues = NULL) |> autoCompleteOff()
                                                                             )
                                                                           )
                                                                         ),
@@ -1540,7 +1540,7 @@ sariUI <- fluidPage(theme = shinytheme("spacelab"), lang = "en",
                                                                             fluidRow(
                                                                               column(6,
                                                                                      div(style = "font-weight: bold", "GIA",
-                                                                                         helpPopup("This option shows or removes the vertical land motion predicted by a Glacial Isostatic Adjustment model at the series location.", anchor = "notes-on-the-gia-model")
+                                                                                         helpPopup("This option shows or removes the linear trend predicted by a Glacial Isostatic Adjustment model at the series location.", anchor = "notes-on-the-gia-model")
                                                                                      )
                                                                               )
                                                                             )
@@ -1555,7 +1555,7 @@ sariUI <- fluidPage(theme = shinytheme("spacelab"), lang = "en",
                                                                           column(4,
                                                                                  checkboxInput(inputId = "gia",
                                                                                                div(style = "font-weight: bold", "GIA",
-                                                                                                   helpPopup("This option shows or removes the vertical land motion predicted by a Glacial Isostatic Adjustment model at the series location.", anchor = "notes-on-the-gia-model")),
+                                                                                                   helpPopup("This option shows or removes the linear trend predicted by a Glacial Isostatic Adjustment model at the series location.", anchor = "notes-on-the-gia-model")),
                                                                                                value = F) |> autoCompleteOff()
                                                                           )
                                                                         ),
@@ -3473,8 +3473,12 @@ server <- function(input,output,session) {
           trans$y0 <- trans$y0 - trans$plate[1]*(trans$x0 - median(trans$x0[table1$status1], na.rm = T)) - median(trans$y0, na.rm = T)
         }
       }
-      if (input$format == 4 && isTruthy(trans$gia) && input$giaType == 2) {
-        trans$y0 <- trans$y0 - trans$gia[3]*(trans$x0 - median(trans$x0[table1$status1], na.rm = T)) - median(trans$y0, na.rm = T)
+      if (isTruthy(trans$gia) && input$giaType == 2) {
+        if (input$format == 4) {
+          trans$y0 <- trans$y0 - trans$gia[3]*(trans$x0 - median(trans$x0[table1$status1], na.rm = T)) - median(trans$y0, na.rm = T)
+        } else {
+          trans$y0 <- trans$y0 - trans$gia[1]*(trans$x0 - median(trans$x0[table1$status1], na.rm = T)) - median(trans$y0, na.rm = T)
+        }
       }
       if (isTruthy(trans$plate2) && input$eulerType == 2) {
         if (input$format2 == 4) {
@@ -3483,8 +3487,12 @@ server <- function(input,output,session) {
           trans$y2 <- trans$y2 - trans$plate2[1]*(trans$x2 - median(trans$x2, na.rm = T)) - median(trans$y2, na.rm = T)
         }
       }
-      if (input$format2 == 4 && isTruthy(trans$gia2) && input$giaType == 2) {
-        trans$y2 <- trans$y2 - trans$gia2[3]*(trans$x2 - median(trans$x2, na.rm = T)) - median(trans$y2, na.rm = T)
+      if (isTruthy(trans$gia2) && input$giaType == 2) {
+        if (input$format2 == 4) {
+          trans$y2 <- trans$y2 - trans$gia2[3]*(trans$x2 - median(trans$x2, na.rm = T)) - median(trans$y2, na.rm = T)
+        } else {
+          trans$y2 <- trans$y2 - trans$gia2[1]*(trans$x2 - median(trans$x2, na.rm = T)) - median(trans$y2, na.rm = T)
+        }
       }
     } else if (input$tab == 2) {
       trans$y0 <- as.numeric(table1$y2)
@@ -3495,8 +3503,22 @@ server <- function(input,output,session) {
       if (isTruthy(trans$plate) && input$eulerType == 2) {
         trans$y0 <- trans$y0 - trans$plate[2]*(trans$x0 - median(trans$x0[table1$status2], na.rm = T)) - median(trans$y0, na.rm = T)
       }
+      if (isTruthy(trans$gia) && input$giaType == 2) {
+        if (input$format == 4) {
+          #NA
+        } else {
+          trans$y0 <- trans$y0 - trans$gia[2]*(trans$x0 - median(trans$x0[table1$status2], na.rm = T)) - median(trans$y0, na.rm = T)
+        }
+      }
       if (isTruthy(trans$plate2) && input$eulerType == 2) {
         trans$y2 <- trans$y2 - trans$plate2[2]*(trans$x2 - median(trans$x2, na.rm = T)) - median(trans$y2, na.rm = T)
+      }
+      if (isTruthy(trans$gia2) && input$giaType == 2) {
+        if (input$format2 == 4) {
+          # NA
+        } else {
+          trans$y2 <- trans$y2 - trans$gia2[2]*(trans$x2 - median(trans$x2, na.rm = T)) - median(trans$y2, na.rm = T)
+        }
       }
     } else if (input$tab == 3) {
       trans$y0 <- as.numeric(table1$y3)
@@ -3921,7 +3943,7 @@ server <- function(input,output,session) {
         symbol <- 'o'
       }
       if (isTruthy(ranges$y1)) {
-        rangesy1 <- ranges$y1  
+        rangesy1 <- ranges$y1
       } else {
         rangesy1 <- range(trans$y[trans$x > ranges$x1[1] & trans$x < ranges$x1[2]])
       }
@@ -4028,16 +4050,20 @@ server <- function(input,output,session) {
       yy <- median(trans$y[trans$x > ranges$x1[1] & trans$x < ranges$x1[2]], na.rm = T)
       centerx <- which(abs(trans$x - xx) == min(abs(trans$x - xx)))[1]
       centery <- which(abs(trans$y - yy) == min(abs(trans$y - yy)))[1]
+      rate <- NULL
       if (input$format == 4) {
         if (input$eulerType == 1 && length(trans$plate[!is.na(trans$plate)]) == 3) {
-          rate <- trans$plate[as.numeric(input$neu1D)]
+          rate <- sum(rate, trans$plate[as.numeric(input$neu1D)])
         } else if (isTruthy(input$gia) && input$giaType == 1 && length(trans$gia[!is.na(trans$gia)]) == 3) {
-          rate <- trans$gia[3]
+          rate <- sum(rate, trans$gia[3])
         }
       } else {
         if (input$tab == 1 || input$tab == 2) {
           if (input$eulerType == 1 && length(trans$plate[!is.na(trans$plate)]) == 3) {
-            rate <- trans$plate[as.numeric(input$tab)]
+            rate <- sum(rate, trans$plate[as.numeric(input$tab)])
+          }
+          if (isTruthy(input$gia) && input$giaType == 1 && length(trans$gia[!is.na(trans$gia)]) == 3) {
+            rate <- sum(rate, trans$gia[as.numeric(input$tab)])
           }
         } else if (input$giaType == 1 && length(trans$gia[!is.na(trans$gia)]) == 3) {
           rate <- trans$gia[3]
@@ -6545,7 +6571,7 @@ server <- function(input,output,session) {
                            if (!info$local) memoryUse$set(message = "Available memory in use", value = as.numeric(unlist(strsplit(grep("^VmHWM", readLines("/proc/self/status"), value = T), "\\s+"))[2])/8388608)
                            b    <- as.vector(crossprod(ev$vectors, resS))
                            if (!info$local) memoryUse$set(message = "Available memory in use", value = as.numeric(unlist(strsplit(grep("^VmHWM", readLines("/proc/self/status"), value = T), "\\s+"))[2])/8388608)
-                           beta <- b^2  
+                           beta <- b^2
                          } else {
                            beta <- as.vector(crossprod(ev$vectors, resS))^2
                            if (!info$local) memoryUse$set(message = "Available memory in use", value = as.numeric(unlist(strsplit(grep("^VmHWM", readLines("/proc/self/status"), value = T), "\\s+"))[2])/8388608)
@@ -7051,7 +7077,7 @@ server <- function(input,output,session) {
                              sigmaRW <- sqrt(exp(fitmle$par[i]))/scaling
                              trans$noise[5] <- sigmaRW
                              if (is.null(trans$noiseQ)) {
-                               trans$noiseQ <- sigmaRW^2 * Crw 
+                               trans$noiseQ <- sigmaRW^2 * Crw
                              } else {
                                trans$noiseQ <- trans$noiseQ + sigmaRW^2 * Crw
                              }
@@ -7847,34 +7873,33 @@ server <- function(input,output,session) {
           # plate and GIA options
           enable("euler")
           enable("gia")
-          if (input$format == 4 && input$eulerType == 1 && input$giaType == 1) {
+          if (!isTruthy(input$gia)) {
             updateRadioButtons(session, inputId = "giaType", selected = 0)
+            updateTextInput(session, inputId = "giaTrend", value = "")
+            updateSelectInput(session, inputId = "giaModel", selected = "")
+            disable("giaType")
           } else {
-            if (!isTruthy(input$gia)) {
-              updateRadioButtons(session, inputId = "giaType", selected = 0)
-              updateTextInput(session, inputId = "giaTrend", value = "")
-              updateSelectInput(session, inputId = "giaModel", selected = "")
+            if (!is.na(inputs$giaTrend)) {
+              enable("giaType")
+            } else {
               disable("giaType")
-            } else {
-              if (!is.na(inputs$giaTrend)) {
-                enable("giaType")
-              } else {
-                disable("giaType")
-              }
             }
-            if (!isTruthy(input$euler)) {
-              enable("neuenu")
-              updateRadioButtons(session, inputId = "eulerType", selected = 0)
-              updateTextInput(inputId = "plate", value = "")
+          }
+          if (isTruthy(url$server)) {
+            disable("neuenu")
+          } else {
+            enable("neuenu")
+          }
+          if (!isTruthy(input$euler)) {
+            updateRadioButtons(session, inputId = "eulerType", selected = 0)
+            updateTextInput(inputId = "plate", value = "")
+          } else {
+            if ((((isTruthy(inputs$station_x) && isTruthy(inputs$station_y) && isTruthy(inputs$station_z)) || (isTruthy(inputs$station_lat) && isTruthy(inputs$station_lon))) ||
+                 ((isTruthy(inputs$station_x2) && isTruthy(inputs$station_y2) && isTruthy(inputs$station_z2)) || (isTruthy(inputs$station_lat2) && isTruthy(inputs$station_lon2)))) &&
+                ((isTruthy(inputs$pole_x) && isTruthy(inputs$pole_y) && isTruthy(inputs$pole_z)) || (isTruthy(inputs$pole_lat) && isTruthy(inputs$pole_lon) && isTruthy(inputs$pole_rot))) ) {
+              enable("eulerType")
             } else {
-              disable("neuenu")
-              if ((((isTruthy(inputs$station_x) && isTruthy(inputs$station_y) && isTruthy(inputs$station_z)) || (isTruthy(inputs$station_lat) && isTruthy(inputs$station_lon))) ||
-                   ((isTruthy(inputs$station_x2) && isTruthy(inputs$station_y2) && isTruthy(inputs$station_z2)) || (isTruthy(inputs$station_lat2) && isTruthy(inputs$station_lon2)))) &&
-                  ((isTruthy(inputs$pole_x) && isTruthy(inputs$pole_y) && isTruthy(inputs$pole_z)) || (isTruthy(inputs$pole_lat) && isTruthy(inputs$pole_lon) && isTruthy(inputs$pole_rot))) ) {
-                enable("eulerType")
-              } else {
-                disable("eulerType")
-              }
+              disable("eulerType")
             }
           }
           if (input$format == 4) {
@@ -7946,7 +7971,7 @@ server <- function(input,output,session) {
               shinyjs::delay(100, disable("format2"))
               disable("ne")
             } else {
-              if (input$optionSecondary == 0) { 
+              if (input$optionSecondary == 0) {
                 enable("format2")
               } else {
                 disable("format2")
@@ -8015,7 +8040,7 @@ server <- function(input,output,session) {
               if (input$tab == 5) {
                 disable("swap")
               } else {
-                enable("swap") 
+                enable("swap")
               }
             } else {
               updateCheckboxInput(session, inputId = "fullSeries", value = F)
@@ -9321,7 +9346,7 @@ server <- function(input,output,session) {
         ")
     }
   })
-  observeEvent(c(input$giaModel, inputs$station_lon, inputs$station_lat, inputs$station_lat2, inputs$station_lon2, input$tunits), {
+  observeEvent(c(input$giaModel, inputs$station_lon, inputs$station_lat, inputs$station_lat2, inputs$station_lon2, input$tunits, input$neuenu, input$ne, input$format, input$format2), {
     req(db1[[info$db1]], input$gia)
     if (isTruthy(input$gia) || (isTruthy(trans$gia) && any(trans$gia != 0))) {
       if (verbosity > 0) cat(file = stderr(), mySession, "GIA model:", input$giaModel, "\n")
@@ -9398,7 +9423,12 @@ server <- function(input,output,session) {
         }
       }
       if (isTruthy(z1)) {
-        updateTextInput(session, inputId = "giaTrend", value = sprintf('%.6f', z1))
+        if (input$format == 1 && input$neuenu == 2) {
+          trans$gia <- c(z1[2],z1[1],z1[3])
+        } else {
+          trans$gia <- z1
+        }
+        updateTextInput(session, inputId = "giaTrend", value = sprintf('%.6f', z1[3]))
         if (input$giaType == 0) {
           updateRadioButtons(session, inputId = "giaType", selected = 1)
         }
@@ -9416,7 +9446,12 @@ server <- function(input,output,session) {
         }
       }
       if (isTruthy(z2)) {
-        updateTextInput(session, inputId = "giaTrend2", value = sprintf('%.6f', z2))
+        if ((input$format2 == 1 && input$neuenu == 2) || isTruthy(input$ne)) {
+          trans$gia2 <- c(z2[2],z2[1],z2[3])
+        } else {
+          trans$gia2 <- z2
+        }
+        updateTextInput(session, inputId = "giaTrend2", value = sprintf('%.6f', z2[3]))
         if (input$giaType == 0) {
           updateRadioButtons(session, inputId = "giaType", selected = 1)
         }
@@ -9426,7 +9461,8 @@ server <- function(input,output,session) {
   observeEvent(inputs$giaTrend, {
     req(db1[[info$db1]], input$gia)
     if (isTruthy(inputs$giaTrend)) {
-      trans$gia <- c(0,0,inputs$giaTrend)
+      if (is.null(trans$gia)) trans$gia <- c(0, 0, 0)
+      trans$gia[3] <- inputs$giaTrend
     } else {
       trans$gia <- NULL
     }
@@ -9434,7 +9470,8 @@ server <- function(input,output,session) {
   observeEvent(inputs$giaTrend2, {
     req(db2[[info$db2]], input$gia)
     if (isTruthy(inputs$giaTrend2)) {
-      trans$gia2 <- c(0,0,inputs$giaTrend2)
+      if (is.null(trans$gia2)) trans$gia2 <- c(0, 0, 0)
+      trans$gia2[3] <- inputs$giaTrend2
     } else {
       trans$gia2 <- NULL
     }
@@ -9448,6 +9485,10 @@ server <- function(input,output,session) {
     if (input$giaType == 2 || info$last_giaType == 2) {
       db1[[info$db1]]$mod3 <- NULL
       db1[[info$db1]]$res3 <- NULL
+      if (isTruthy(trans$gia) && any(trans$gia[1:2] != 0, na.rm = T)) {
+        db1[[info$db1]]$mod1 <- db1[[info$db1]]$mod2 <- NULL
+        db1[[info$db1]]$res1 <- db1[[info$db1]]$res2 <- NULL
+      }
     }
     if (verbosity > 0) cat(file = stderr(), mySession, paste("GIA rate option", input$giaType), "\n")
     # updating the overview plot only for 3D plots
@@ -9566,7 +9607,7 @@ server <- function(input,output,session) {
       info$maxx <- max(x1[!is.na(db1[[info$db1]]$status1)], x2, na.rm = T)
     } else {
       info$minx <- min(x1[!is.na(db1[[info$db1]]$status1)], na.rm = T)
-      info$maxx <- max(x1[!is.na(db1[[info$db1]]$status1)], na.rm = T)  
+      info$maxx <- max(x1[!is.na(db1[[info$db1]]$status1)], na.rm = T)
     }
     ranges$x0 <- c(info$minx, info$maxx)
     if (all(isTruthy(ranges$x1))) {
@@ -10415,6 +10456,8 @@ server <- function(input,output,session) {
         if (input$format == 4) {
           table1$y1 <- table1$y1 - trans$gia[3]*(table1[[paste0("x",input$tunits)]] - median(table1[[paste0("x",input$tunits)]][table1$status1], na.rm = T)) - median(table1$y1, na.rm = T)
         } else {
+          table1$y1 <- table1$y1 - trans$gia[1]*(table1[[paste0("x",input$tunits)]] - median(table1[[paste0("x",input$tunits)]][table1$status1], na.rm = T)) - median(table1$y1, na.rm = T)
+          table1$y2 <- table1$y2 - trans$gia[2]*(table1[[paste0("x",input$tunits)]] - median(table1[[paste0("x",input$tunits)]][table1$status2], na.rm = T)) - median(table1$y2, na.rm = T)
           table1$y3 <- table1$y3 - trans$gia[3]*(table1[[paste0("x",input$tunits)]] - median(table1[[paste0("x",input$tunits)]][table1$status3], na.rm = T)) - median(table1$y3, na.rm = T)
         }
         info$giaStash <- trans$gia
@@ -10434,9 +10477,11 @@ server <- function(input,output,session) {
         table2$y2 <- table2$y2 - trans$plate2[2]*(table2[[paste0("x",input$tunits)]] - median(table2[[paste0("x",input$tunits)]], na.rm = T)) - median(table2$y2, na.rm = T)
       }
       if (isTruthy(trans$gia2) && input$giaType == 2 && all(is.numeric(trans$gia2))) {
-        if (input$format == 4) {
+        if (input$format2 == 4) {
           table2$y1 <- table2$y1 - trans$gia2[3]*(table2[[paste0("x",input$tunits)]] - median(table2[[paste0("x",input$tunits)]], na.rm = T)) - median(table2$y1, na.rm = T)
         } else {
+          table2$y1 <- table2$y1 - trans$gia2[1]*(table2[[paste0("x",input$tunits)]] - median(table2[[paste0("x",input$tunits)]], na.rm = T)) - median(table2$y1, na.rm = T)
+          table2$y2 <- table2$y2 - trans$gia2[2]*(table2[[paste0("x",input$tunits)]] - median(table2[[paste0("x",input$tunits)]], na.rm = T)) - median(table2$y2, na.rm = T)
           table2$y3 <- table2$y3 - trans$gia2[3]*(table2[[paste0("x",input$tunits)]] - median(table2[[paste0("x",input$tunits)]], na.rm = T)) - median(table2$y3, na.rm = T)
         }
       }
@@ -10598,7 +10643,7 @@ server <- function(input,output,session) {
         numValid <- numValid1
       }
       if (input$optionSecondary == 4) {
-        showNotification(paste0("There are",atLeast,numValid," epochs together between the primary and secondary series (after excluding removed points)"), action = NULL, duration = 10, closeButton = T, id = "in_common", type = "warning", session = getDefaultReactiveDomain())        
+        showNotification(paste0("There are",atLeast,numValid," epochs together between the primary and secondary series (after excluding removed points)"), action = NULL, duration = 10, closeButton = T, id = "in_common", type = "warning", session = getDefaultReactiveDomain())
       } else {
         showNotification(paste0("There are",atLeast,numValid," epochs in common between the primary and secondary series (after excluding removed points)"), action = NULL, duration = 10, closeButton = T, id = "in_common", type = "warning", session = getDefaultReactiveDomain())
       }
@@ -10739,7 +10784,7 @@ server <- function(input,output,session) {
     } else {
       trans$gia2 <- c(0,0,0)
     }
-    if (isTruthy(plate2)) {
+    if (isTruthy(gia2)) {
       trans$gia <- gia2
     } else {
       trans$gia <- c(0,0,0)
@@ -11157,11 +11202,15 @@ server <- function(input,output,session) {
         y3 <- db1[[info$db1]]$y3
       }
       if (isTruthy(trans$gia) && input$giaType == 2) {
+        y1 <- y1 - trans$gia[1]*(x - median(x, na.rm = T)) - median(y1, na.rm = T)
+        y2 <- y2 - trans$gia[2]*(x - median(x, na.rm = T)) - median(y2, na.rm = T)
         y3 <- y3 - trans$gia[3]*(x - median(x, na.rm = T)) - median(y3, na.rm = T)
       }
+      centerY <- c(0,0)
       if (isTruthy(trans$plate2) && input$eulerType == 2 && isTruthy(inputs$station_x2) && isTruthy(inputs$station_y2) && isTruthy(inputs$station_z2)) {
-        y12 <- db2[[info$db2]]$y1 - trans$plate2[1]*(x2 - median(x, na.rm = T)) - median(db1[[info$db1]]$y1, na.rm = T)
-        y22 <- db2[[info$db2]]$y2 - trans$plate2[2]*(x2 - median(x, na.rm = T)) - median(db1[[info$db1]]$y2, na.rm = T)
+        centerY <- c(median(db1[[info$db1]]$y1, na.rm = T), median(db1[[info$db1]]$y2, na.rm = T))
+        y12 <- db2[[info$db2]]$y1 - trans$plate2[1]*(x2 - median(x, na.rm = T)) - centerY[1]
+        y22 <- db2[[info$db2]]$y2 - trans$plate2[2]*(x2 - median(x, na.rm = T)) - centerY[2]
         y32 <- db2[[info$db2]]$y3
       } else {
         y12 <- db2[[info$db2]]$y1
@@ -11169,7 +11218,20 @@ server <- function(input,output,session) {
         y32 <- db2[[info$db2]]$y3
       }
       if (isTruthy(trans$gia2) && input$giaType == 2) {
-        y32 <- y32 - trans$gia2[3]*(x2 - median(x, na.rm = T)) - median(db1[[info$db1]]$y3, na.rm = T)
+        if (any(centerY != 0)) {
+          centerY <- c(0, 0)
+        } else {
+          centerY <- c(median(db1[[info$db1]]$y1, na.rm = T), median(db1[[info$db1]]$y2, na.rm = T))
+        }
+        if (input$format2 == 4) {
+          y12 <- y12 - trans$gia2[3]*(x2 - median(x, na.rm = T)) - centerY[1]
+          y22 <- y22 - trans$gia2[3]*(x2 - median(x, na.rm = T)) - centerY[1]
+          y32 <- y32 - trans$gia2[3]*(x2 - median(x, na.rm = T)) - centerY[1]
+        } else {
+          y12 <- y12 - trans$gia2[1]*(x2 - median(x, na.rm = T)) - centerY[1]
+          y22 <- y22 - trans$gia2[2]*(x2 - median(x, na.rm = T)) - centerY[2]
+          y32 <- y32 - trans$gia2[3]*(x2 - median(x, na.rm = T)) - median(db1[[info$db1]]$y3, na.rm = T)
+        }
       }
       y12 <- y12 * inputs$scaleFactor
       y22 <- y22 * inputs$scaleFactor
@@ -11346,12 +11408,19 @@ server <- function(input,output,session) {
         polygon(c(x[valid1], rev(x[valid1])), c(ba[valid1], rev(bb[valid1])), col = shade, border = NA)
       }
       axis(side = 1, labels = F, tick = T)
+      modelTrend <- 0
       if (input$eulerType == 1 && length(trans$plate[!is.na(trans$plate)]) == 3) {
+        modelTrend <- trans$plate[1]
+      }
+      if (input$giaType == 1 && length(trans$gia[!is.na(trans$gia)]) == 3) {
+        modelTrend <- modelTrend + trans$gia[1]
+      }
+      if (modelTrend != 0) {
         xx <- median(x[valid1][x[valid1] > x.range[1] & x[valid1] < x.range[2]], na.rm = T)
         yy <- median(y1[valid1][x[valid1] > x.range[1] & x[valid1] < x.range[2]], na.rm = T)
         centerx <- which(abs(x[valid1] - xx) == min(abs(x[valid1] - xx)))[1]
         centery <- which(abs(y1[valid1] - yy) == min(abs(y1[valid1] - yy)))[1]
-        lines(c(x[valid1][1],x[valid1][length(x[valid1])]),c(y1[valid1][centery] + trans$plate[1]*(x[valid1][1] - x[valid1][centerx]), y1[valid1][centery] + trans$plate[1]*(x[valid1][length(x[valid1])] - x[valid1][centerx])), col = SARIcolors[4], lwd = 3)
+        lines(c(x[valid1][1],x[valid1][length(x[valid1])]),c(y1[valid1][centery] + modelTrend*(x[valid1][1] - x[valid1][centerx]), y1[valid1][centery] + modelTrend*(x[valid1][length(x[valid1])] - x[valid1][centerx])), col = SARIcolors[4], lwd = 3)
       }
       if (isTruthy(db1[[info$db1]]$mod1) > 0) {
         mc <- modelCurve(1, db1[[info$db1]][[paste0("x",input$tunits)]][db1[[info$db1]]$status1 %in% T], db1[[info$db1]]$mod1[db1[[info$db1]]$status1 %in% T])
@@ -11479,12 +11548,19 @@ server <- function(input,output,session) {
         polygon(c(x[valid1], rev(x[valid1])), c(ba[valid1], rev(bb[valid1])), col = shade, border = NA)
       }
       axis(side = 1, labels = F, tick = T)
+      modelTrend <- 0
       if (input$eulerType == 1 && length(trans$plate[!is.na(trans$plate)]) == 3) {
+        modelTrend <- trans$plate[2]
+      }
+      if (input$giaType == 1 && length(trans$gia[!is.na(trans$gia)]) == 3) {
+        modelTrend <- modelTrend + trans$gia[2]
+      }
+      if (modelTrend != 0) {
         xx <- median(x[valid2][x[valid2] > x.range[1] & x[valid2] < x.range[2]], na.rm = T)
         yy <- median(y2[valid2][x[valid2] > x.range[1] & x[valid2] < x.range[2]], na.rm = T)
         centerx <- which(abs(x[valid2] - xx) == min(abs(x[valid2] - xx)))[1]
         centery <- which(abs(y2[valid2] - yy) == min(abs(y2[valid2] - yy)))[1]
-        lines(c(x[valid2][1],x[valid2][length(x[valid2])]),c(y2[valid2][centery] + trans$plate[2]*(x[valid2][1] - x[valid2][centerx]), y2[valid2][centery] + trans$plate[2]*(x[valid2][length(x[valid2])] - x[valid2][centerx])), col = SARIcolors[4], lwd = 3)
+        lines(c(x[valid2][1],x[valid2][length(x[valid2])]),c(y2[valid2][centery] + modelTrend*(x[valid2][1] - x[valid2][centerx]), y2[valid2][centery] + modelTrend*(x[valid2][length(x[valid2])] - x[valid2][centerx])), col = SARIcolors[4], lwd = 3)
       }
       if (isTruthy(db1[[info$db1]]$mod2) > 0) {
         mc <- modelCurve(2, db1[[info$db1]][[paste0("x",input$tunits)]][db1[[info$db1]]$status2 %in% T], db1[[info$db1]]$mod2[db1[[info$db1]]$status2 %in% T])
@@ -11659,12 +11735,18 @@ server <- function(input,output,session) {
         if (isTruthy(trans$plate) && input$eulerType == 2 && isTruthy(inputs$station_x) && isTruthy(inputs$station_y) && isTruthy(inputs$station_z)) {
           y <- y - trans$plate[1]*(x - median(x, na.rm = T)) - median(y, na.rm = T)
         }
+        if (isTruthy(trans$gia) && input$giaType == 2) {
+          y <- y - trans$gia[1]*(x - median(x, na.rm = T)) - median(y, na.rm = T)
+        }
       } else if (isTruthy(input$plot42_brush)) {
         brush1 <- input$plot42_brush
         x <- db1[[info$db1]][[paste0("x",input$tunits)]][!is.na(db1[[info$db1]]$y2)]
         y <- db1[[info$db1]]$y2[!is.na(db1[[info$db1]]$y2)]
         if (isTruthy(trans$plate) && input$eulerType == 2 && isTruthy(inputs$station_x) && isTruthy(inputs$station_y) && isTruthy(inputs$station_z)) {
           y <- y - trans$plate[2]*(x - median(x, na.rm = T)) - median(y, na.rm = T)
+        }
+        if (isTruthy(trans$gia) && input$giaType == 2) {
+          y <- y - trans$gia[2]*(x - median(x, na.rm = T)) - median(y, na.rm = T)
         }
       } else if (isTruthy(input$plot43_brush)) {
         brush1 <- input$plot43_brush
@@ -12686,7 +12768,7 @@ server <- function(input,output,session) {
               (isTruthy(inputs$step) && nchar(inputs$step) > 0 && !is.na(inputs$step) && inputs$step > 0) ||
               input$optionSecondary > 1 ||
               (input$eulerType == 2 && length(trans$plate) > 0) ||
-              (input$giaType == 2 && length(trans$gia) > 0 && (input$format == 4 || input$tab == 3)) )
+              (input$giaType == 2 && length(trans$gia) > 0 && (input$format == 4 || isTRUE(trans$gia[as.numeric(input$tab)] != 0))) )
           ) ||
           (input$tab == 4 &&
            (  (input$eulerType == 2 || input$giaType == 2) &&
@@ -15749,13 +15831,19 @@ server <- function(input,output,session) {
       y1 <- db1[[info$db1]][[paste0("y",component)]][db1[[info$db1]][[paste0("status",component)]] %in% T]
       ye <- db1[[info$db1]][[paste0("y",component)]][db1[[info$db1]][[paste0("status",component)]] %in% F]
       centerx <- median(db1[[info$db1]][[paste0("x",input$tunits)]][db1[[info$db1]][[paste0("status",component)]]], na.rm = T)
-      centery <- median(db1[[info$db1]][[paste0("y",component)]], na.rm = T)
+      centery <- 0
       if (component < 3 && isTruthy(trans$plate) && input$eulerType == 2 && isTruthy(allCoordinates()[c(7,8,9)])) {
+        centery <- median(db1[[info$db1]][[paste0("y",component)]], na.rm = T)
         y0 <- y0 - trans$plate[component]*(x0 - centerx) - centery
         y1 <- y1 - trans$plate[component]*(x1 - centerx) - centery
         ye <- ye - trans$plate[component]*(xe - centerx) - centery
       }
-      if (component > 2 && isTruthy(trans$gia) && input$giaType == 2) {
+      if (isTruthy(trans$gia) && input$giaType == 2) {
+        if (centery != 0) {
+          centery <- 0
+        } else {
+          centery <- median(db1[[info$db1]][[paste0("y",component)]], na.rm = T)
+        }
         y0 <- y0 - trans$gia[component]*(x0 - centerx) - centery
         y1 <- y1 - trans$gia[component]*(x1 - centerx) - centery
         ye <- ye - trans$gia[component]*(xe - centerx) - centery
@@ -15805,11 +15893,22 @@ server <- function(input,output,session) {
       }
       if (input$tab == 4 && input$optionSecondary == 1 && isTruthy(db2[[info$db2]]) && sum(abs(db2[[info$db2]][[paste0("y",component2)]]), na.rm = T) > 0) {
         sy2 <- db2[[info$db2]][[paste0("sy",component2)]] * inputs$scaleFactor
+        centery <- 0
         if (component2 < 3 && isTruthy(trans$plate2) && input$eulerType == 2 && isTruthy(allCoordinates()[c(10,11,12)])) {
+          centery <- median(db1[[info$db1]][[paste0("y",component)]], na.rm = T)
           y2 <- y2 - trans$plate2[component2]*(x2 - centerx)*inputs$scaleFactor - centery
         }
-        if (component2 > 2  && isTruthy(trans$gia2) && input$giaType == 2) {
-          y2 <- y2 - trans$gia2[component2]*(x2 - centerx)*inputs$scaleFactor - centery
+        if (isTruthy(trans$gia2) && input$giaType == 2) {
+          if (centery != 0) {
+            centery <- 0
+          } else {
+            centery <- median(db1[[info$db1]][[paste0("y",component)]], na.rm = T)
+          }
+          if (input$format2 == 4) {
+            y2 <- y2 - trans$gia2[3]*(x2 - centerx)*inputs$scaleFactor - centery
+          } else {
+            y2 <- y2 - trans$gia2[component2]*(x2 - centerx)*inputs$scaleFactor - centery
+          }
         }
         if (input$symbol == 0) {
           symbol <- 'p'
@@ -15880,7 +15979,7 @@ server <- function(input,output,session) {
             range <- range(c(pointsY1,pointsY2))
             rangeY2 <- rangeY <- range
           } else {
-            rangeY2 <- rangeY 
+            rangeY2 <- rangeY
           }
         } else {
           ids <- x2 >= rangeX[1] & x2 <= rangeX[2]
@@ -15912,11 +16011,12 @@ server <- function(input,output,session) {
       yy <- median(y1[x1 > rangeX[1] & x1 < rangeX[2]], na.rm = T)
       centerx <- which(abs(x1 - xx) == min(abs(x1 - xx)))[1]
       centery <- which(abs(y1 - yy) == min(abs(y1 - yy)))[1]
+      rate <- NULL
       if (component < 3 && input$eulerType == 1 && length(trans$plate[!is.na(trans$plate)]) == 3) {
         rate <- trans$plate[component]
       }
-      if (component > 2 && input$giaType == 1 && length(trans$gia[!is.na(trans$gia)]) == 3) {
-        rate <- trans$gia[component]
+      if (input$giaType == 1 && length(trans$gia[!is.na(trans$gia)]) == 3) {
+        rate <- sum(rate, trans$gia[component])
       }
       if (input$tab == 4 && exists("rate") && is.numeric(rate)) {
         lines(c(x1[1],x1[length(x1)]),c(y1[centery] + rate*(x1[1] - x1[centerx]),y1[centery] + rate*(x1[length(x1)] - x1[centerx])), col = SARIcolors[4], lwd = 3)
@@ -16245,12 +16345,26 @@ server <- function(input,output,session) {
           cat(paste(sprintf('# Plate model rate removed %s: %f', info$components[1], trans$plate[1]), units), file = file_out, sep = "\n", fill = F, append = T)
           cat(paste(sprintf('# Plate model rate removed %s: %f', info$components[2], trans$plate[2]), units), file = file_out, sep = "\n", fill = F, append = T)
         }
-      } else if (input$format == 4 || input$tab < 3) {
+      } else if (input$format == 4) {
+        cat(paste(sprintf('# Plate model rate removed: %f', trans$plate[as.numeric(input$neu1D)]), units, "from model", input$plateModel, "and plate", input$plate), file = file_out, sep = "\n", fill = F, append = T)
+      } else {
         cat(paste(sprintf('# Plate model rate removed: %f', trans$plate[as.numeric(input$tab)]), units, "from model", input$plateModel, "and plate", input$plate), file = file_out, sep = "\n", fill = F, append = T)
       }
     }
-    if (input$giaType == 2 && length(trans$gia) > 0 && (input$format == 4 || input$tab > 2)) {
-      cat(paste(sprintf('# GIA model uplift removed: %f', trans$gia[3]), units, "from model", input$giaModel), file = file_out, sep = "\n", fill = F, append = T)
+    if (input$giaType == 2 && length(trans$gia) > 0) {
+      if (input$tab == 4 || input$tab == 5) {
+        if (trans$gia[1] != 0 || trans$gia[2] != 0) {
+          cat(paste(sprintf('# GIA model rate removed %s: %f', info$components[1], trans$gia[1]), units, "from model", input$giaModel), file = file_out, sep = "\n", fill = F, append = T)
+          cat(paste(sprintf('# GIA model rate removed %s: %f', info$components[2], trans$gia[2]), units, "from model", input$giaModel), file = file_out, sep = "\n", fill = F, append = T)
+        }
+        cat(paste(sprintf('# GIA model rate removed %s: %f', info$components[3], trans$gia[3]), units, "from model", input$giaModel), file = file_out, sep = "\n", fill = F, append = T)
+      } else if (input$format == 4) {
+          cat(paste(sprintf('# GIA model uplift rate removed: %f', trans$gia[3]), units, "from model", input$giaModel), file = file_out, sep = "\n", fill = F, append = T)
+      } else {
+        if (trans$gia[as.numeric(input$tab)] != 0) {
+          cat(paste(sprintf('# GIA model rate removed: %f', trans$gia[as.numeric(input$tab)]), units, "from model", input$giaModel), file = file_out, sep = "\n", fill = F, append = T)
+        }
+      }
     }
     if (input$tab < 4) {
       if (input$fitType == 1 && length(trans$results) > 0) {
@@ -16376,22 +16490,29 @@ server <- function(input,output,session) {
         names(OutPut$df) <- c("# Epoch", "Data")
       }
     } else if (input$tab == 4) {
-      if (isTruthy(trans$plate) && info$db1 != "merged") {
+      modelTrend <- c(0,0,0)
+      if (isTruthy(trans$plate) && input$eulerType == 2 && info$db1 != "merged") {
+        modelTrend[1] <- trans$plate[1]
+        modelTrend[2] <- trans$plate[2]
+      }
+      if (isTruthy(trans$gia) && input$giaType == 2 && info$db1 != "merged") {
+        modelTrend[1] <- modelTrend[1] + trans$gia[1]
+        modelTrend[2] <- modelTrend[2] + trans$gia[2]
+        modelTrend[3] <- modelTrend[3] + trans$gia[3]
+      }
+      if (any(modelTrend != 0)) {
         centerx <- median(db1[[info$db1]][[paste0("x",input$tunits)]][db1[[info$db1]]$status1], na.rm = T)
         centery <- median(db1[[info$db1]]$y1, na.rm = T)
-        component1 <- data.frame(x = db1[[info$db1]][[paste0("x",input$tunits)]][db1[[info$db1]]$status1 %in% T], y = db1[[info$db1]]$y1[db1[[info$db1]]$status1 %in% T] - trans$plate[1]*(db1[[info$db1]][[paste0("x",input$tunits)]][db1[[info$db1]]$status1 %in% T] - centerx) - centery)
+        component1 <- data.frame(x = db1[[info$db1]][[paste0("x",input$tunits)]][db1[[info$db1]]$status1 %in% T], y = db1[[info$db1]]$y1[db1[[info$db1]]$status1 %in% T] - modelTrend[1]*(db1[[info$db1]][[paste0("x",input$tunits)]][db1[[info$db1]]$status1 %in% T] - centerx) - centery)
         centerx <- median(db1[[info$db1]][[paste0("x",input$tunits)]][db1[[info$db1]]$status2], na.rm = T)
         centery <- median(db1[[info$db1]]$y2, na.rm = T)
-        component2 <- data.frame(x = db1[[info$db1]][[paste0("x",input$tunits)]][db1[[info$db1]]$status2 %in% T], y = db1[[info$db1]]$y2[db1[[info$db1]]$status2 %in% T] - trans$plate[2]*(db1[[info$db1]][[paste0("x",input$tunits)]][db1[[info$db1]]$status2 %in% T] - centerx) - centery)
+        component2 <- data.frame(x = db1[[info$db1]][[paste0("x",input$tunits)]][db1[[info$db1]]$status2 %in% T], y = db1[[info$db1]]$y2[db1[[info$db1]]$status2 %in% T] - modelTrend[2]*(db1[[info$db1]][[paste0("x",input$tunits)]][db1[[info$db1]]$status2 %in% T] - centerx) - centery)
+        centerx <- median(db1[[info$db1]][[paste0("x",input$tunits)]][db1[[info$db1]]$status3], na.rm = T)
+        centery <- median(db1[[info$db1]]$y3, na.rm = T)
+        component3 <- data.frame(x = db1[[info$db1]][[paste0("x",input$tunits)]][db1[[info$db1]]$status3 %in% T], y = db1[[info$db1]]$y3[db1[[info$db1]]$status3 %in% T] - modelTrend[3]*(db1[[info$db1]][[paste0("x",input$tunits)]][db1[[info$db1]]$status3 %in% T] - centerx) - centery)
       } else {
         component1 <- data.frame(x = db1[[info$db1]][[paste0("x",input$tunits)]][db1[[info$db1]]$status1 %in% T], y = db1[[info$db1]]$y1[db1[[info$db1]]$status1 %in% T])
         component2 <- data.frame(x = db1[[info$db1]][[paste0("x",input$tunits)]][db1[[info$db1]]$status2 %in% T], y = db1[[info$db1]]$y2[db1[[info$db1]]$status2 %in% T])
-      }
-      if (isTruthy(trans$gia) && info$db1 != "merged") {
-        centerx <- median(db1[[info$db1]][[paste0("x",input$tunits)]][db1[[info$db1]]$status3], na.rm = T)
-        centery <- median(db1[[info$db1]]$y3, na.rm = T)
-        component3 <- data.frame(x = db1[[info$db1]][[paste0("x",input$tunits)]][db1[[info$db1]]$status3 %in% T], y = db1[[info$db1]]$y3[db1[[info$db1]]$status3 %in% T] - trans$gia[3]*(db1[[info$db1]][[paste0("x",input$tunits)]][db1[[info$db1]]$status3 %in% T] - centerx) - centery)
-      } else {
         component3 <- data.frame(x = db1[[info$db1]][[paste0("x",input$tunits)]][db1[[info$db1]]$status3 %in% T], y = db1[[info$db1]]$y3[db1[[info$db1]]$status3 %in% T])
       }
       if (isTruthy(useSigmas)) {
@@ -16613,47 +16734,41 @@ server <- function(input,output,session) {
       } else {
         excluded <- apply(db1[[info$db1]][, c("status1", "status2", "status3")], 1, function(row) all(row == F) || all(is.na(row)))
         names(excluded) <- NULL
-        if (isTruthy(trans$plate)) {
+        if (any(modelTrend != 0)) {
           centerx <- median(db1[[info$db1]][[paste0("x",input$tunits)]][db1[[info$db1]]$status1], na.rm = T)
           centery <- median(db1[[info$db1]]$y1, na.rm = T)
           if (isTruthy(info$scientific)) {
-            component1 <- data.frame(x = formatting(db1[[info$db1]][[paste0("x",input$tunits)]][excluded],0), y = formatting(db1[[info$db1]]$y1[excluded] - trans$plate[1]*(db1[[info$db1]][[paste0("x",input$tunits)]][excluded] - centerx) - centery,0))
+            component1 <- data.frame(x = formatting(db1[[info$db1]][[paste0("x",input$tunits)]][excluded],0), y = formatting(db1[[info$db1]]$y1[excluded] - modelTrend[1]*(db1[[info$db1]][[paste0("x",input$tunits)]][excluded] - centerx) - centery,0))
           } else {
             component1 <- data.frame(x = format(as.numeric(sprintf("%.*f", info$decimalsx, db1[[info$db1]][[paste0("x",input$tunits)]][excluded])), scientific = F),
-                                     y = format(as.numeric(sprintf("%.*f", info$decimalsy, db1[[info$db1]]$y1[excluded] - trans$plate[1]*(db1[[info$db1]][[paste0("x",input$tunits)]][excluded] - centerx) - centery)), scientific = F))
+                                     y = format(as.numeric(sprintf("%.*f", info$decimalsy, db1[[info$db1]]$y1[excluded] - modelTrend[1]*(db1[[info$db1]][[paste0("x",input$tunits)]][excluded] - centerx) - centery)), scientific = F))
           }
           centerx <- median(db1[[info$db1]][[paste0("x",input$tunits)]][db1[[info$db1]]$status2], na.rm = T)
           centery <- median(db1[[info$db1]]$y2, na.rm = T)
           if (isTruthy(info$scientific)) {
-            component2 <- data.frame(x = formatting(db1[[info$db1]][[paste0("x",input$tunits)]][excluded],0), y = formatting(db1[[info$db1]]$y2[excluded] - trans$plate[2]*(db1[[info$db1]][[paste0("x",input$tunits)]][excluded] - centerx) - centery,0))
+            component2 <- data.frame(x = formatting(db1[[info$db1]][[paste0("x",input$tunits)]][excluded],0), y = formatting(db1[[info$db1]]$y2[excluded] - modelTrend[2]*(db1[[info$db1]][[paste0("x",input$tunits)]][excluded] - centerx) - centery,0))
           } else {
             component2 <- data.frame(x = format(as.numeric(sprintf("%.*f", info$decimalsx, db1[[info$db1]][[paste0("x",input$tunits)]][excluded])), scientific = F),
-                                     y = format(as.numeric(sprintf("%.*f", info$decimalsy, db1[[info$db1]]$y2[excluded] - trans$plate[2]*(db1[[info$db1]][[paste0("x",input$tunits)]][excluded] - centerx) - centery)), scientific = F))
+                                     y = format(as.numeric(sprintf("%.*f", info$decimalsy, db1[[info$db1]]$y2[excluded] - modelTrend[2]*(db1[[info$db1]][[paste0("x",input$tunits)]][excluded] - centerx) - centery)), scientific = F))
+          }
+          centerx <- median(db1[[info$db1]][[paste0("x",input$tunits)]][db1[[info$db1]]$status3], na.rm = T)
+          centery <- median(db1[[info$db1]]$y3, na.rm = T)
+          if (isTruthy(info$scientific)) {
+            component3 <- data.frame(x = formatting(db1[[info$db1]][[paste0("x",input$tunits)]][excluded],0), y = formatting(db1[[info$db1]]$y3[excluded] - modelTrend[3]*(db1[[info$db1]][[paste0("x",input$tunits)]][excluded] - centerx) - centery,0))
+          } else {
+            component3 <- data.frame(x = format(as.numeric(sprintf("%.*f", info$decimalsx, db1[[info$db1]][[paste0("x",input$tunits)]][excluded])), scientific = F),
+                                     y = format(as.numeric(sprintf("%.*f", info$decimalsy, db1[[info$db1]]$y3[excluded] - modelTrend[3]*(db1[[info$db1]][[paste0("x",input$tunits)]][excluded] - centerx) - centery)), scientific = F))
           }
         } else {
           if (isTruthy(info$scientific)) {
             component1 <- data.frame(x = formatting(db1[[info$db1]][[paste0("x",input$tunits)]][excluded],0), y = formatting(db1[[info$db1]]$y1[excluded],0))
             component2 <- data.frame(x = formatting(db1[[info$db1]][[paste0("x",input$tunits)]][excluded],0), y = formatting(db1[[info$db1]]$y2[excluded],0))
+            component3 <- data.frame(x = formatting(db1[[info$db1]][[paste0("x",input$tunits)]][excluded],0), y = formatting(db1[[info$db1]]$y3[excluded],0))
           } else {
             component1 <- data.frame(x = format(as.numeric(sprintf("%.*f", info$decimalsx, db1[[info$db1]][[paste0("x",input$tunits)]][excluded])), scientific = F),
                                      y = format(as.numeric(sprintf("%.*f", info$decimalsy, db1[[info$db1]]$y1[excluded])), scientific = F))
             component2 <- data.frame(x = format(as.numeric(sprintf("%.*f", info$decimalsx, db1[[info$db1]][[paste0("x",input$tunits)]][excluded])), scientific = F),
                                      y = format(as.numeric(sprintf("%.*f", info$decimalsy, db1[[info$db1]]$y2[excluded])), scientific = F))
-          }
-        }
-        if (isTruthy(trans$gia)) {
-          centerx <- median(db1[[info$db1]][[paste0("x",input$tunits)]][db1[[info$db1]]$status3], na.rm = T)
-          centery <- median(db1[[info$db1]]$y3, na.rm = T)
-          if (isTruthy(info$scientific)) {
-            component3 <- data.frame(x = formatting(db1[[info$db1]][[paste0("x",input$tunits)]][excluded],0), y = formatting(db1[[info$db1]]$y3[excluded] - trans$gia[3]*(db1[[info$db1]][[paste0("x",input$tunits)]][excluded] - centerx) - centery,0))
-          } else {
-            component3 <- data.frame(x = format(as.numeric(sprintf("%.*f", info$decimalsx, db1[[info$db1]][[paste0("x",input$tunits)]][excluded])), scientific = F),
-                                     y = format(as.numeric(sprintf("%.*f", info$decimalsy, db1[[info$db1]]$y3[excluded] - trans$gia[3]*(db1[[info$db1]][[paste0("x",input$tunits)]][excluded] - centerx) - centery)), scientific = F))
-          }
-        } else {
-          if (isTruthy(info$scientific)) {
-            component3 <- data.frame(x = formatting(db1[[info$db1]][[paste0("x",input$tunits)]][excluded],0), y = formatting(db1[[info$db1]]$y3[excluded],0))
-          } else {
             component3 <- data.frame(x = format(as.numeric(sprintf("%.*f", info$decimalsx, db1[[info$db1]][[paste0("x",input$tunits)]][excluded])), scientific = F),
                                      y = format(as.numeric(sprintf("%.*f", info$decimalsy, db1[[info$db1]]$y3[excluded])), scientific = F))
           }
@@ -16824,7 +16939,7 @@ server <- function(input,output,session) {
     for (i in seq(length = nrow(y))) {
 
       prog <- round(i/npoints, digits = 1)
-      if (prog != last_prog) { 
+      if (prog != last_prog) {
         setProgress(prog)
         last_prog <- prog
       }
@@ -18352,7 +18467,7 @@ server <- function(input,output,session) {
     withProgress(message = 'Interpolating GIA grid',
                  detail = paste("from", input$giaModel), value = 0, {
                    if (input$giaModel == "ICE-6G-VM5a") {
-                     gia <- read.table("www/drad.12mgrid_512.txt", comment.char = "#")
+                     gia <- read.table("www/Hvel_drad.12mgrid_512.txt", comment.char = "#")
                    } else if (input$giaModel == "ICE-6G-ANU") {
                      gia <- read.table("www/ICE6G_ANU.txt")
                      names(gia) <- c("V2","V1","V3")
@@ -18362,23 +18477,28 @@ server <- function(input,output,session) {
                    } else {
                      return(z)
                    }
+                   dimensions <- ncol(gia) - 2
+                   z <- c(0,0,0)
                    setProgress(0.9)
                    lat <- unique(gia$V1)
                    lon <- unique(gia$V2)
                    xs <- lon[abs(lon - x) %in% sort(abs(lon - x), partial = 1:2)[1:2]]
                    ys <- lat[abs(lat - y) %in% sort(abs(lat - y), partial = 1:2)[1:2]]
-                   q11 <- gia$V3[gia$V1 == ys[1] & gia$V2 == xs[1]]
-                   q12 <- gia$V3[gia$V1 == ys[2] & gia$V2 == xs[1]]
-                   q21 <- gia$V3[gia$V1 == ys[1] & gia$V2 == xs[2]]
-                   q22 <- gia$V3[gia$V1 == ys[2] & gia$V2 == xs[2]]
-                   if ( abs(diff(xs)) > 0 && abs(diff(ys)) > 0 ) {
-                     z <- (1/((xs[2] - xs[1])*(ys[2] - ys[1]))) * matrix(c(xs[2] - x, x - xs[1]), nrow = 1, ncol = 2) %*% matrix(c(q11,q21,q12,q22), nrow = 2, ncol = 2) %*% matrix(c(ys[2] - y, y - ys[1]), nrow = 2, ncol = 1)
-                   } else if ( abs(diff(ys)) > 0 ) {
-                     z <- q11*(ys[2] - y)/(ys[2] - ys[1]) + q12*(y - ys[1])/(ys[2] - ys[1])
-                   } else if ( abs(diff(xs)) > 0 ) {
-                     z <- q11*(xs[2] - x)/(xs[2] - xs[1]) + q21*(x - xs[1])/(xs[2] - xs[1])
-                   } else {
-                     z <- gia$V3[gia$V1 == ys[1] & gia$V2 == xs[1]]
+                   for (d in 1:dimensions) {
+                     q11 <- gia[[paste0("V",d + 2)]][gia$V1 == ys[1] & gia$V2 == xs[1]]
+                     q12 <- gia[[paste0("V",d + 2)]][gia$V1 == ys[2] & gia$V2 == xs[1]]
+                     q21 <- gia[[paste0("V",d + 2)]][gia$V1 == ys[1] & gia$V2 == xs[2]]
+                     q22 <- gia[[paste0("V",d + 2)]][gia$V1 == ys[2] & gia$V2 == xs[2]]
+                     ind <- 4 - d
+                     if ( abs(diff(xs)) > 0 && abs(diff(ys)) > 0 ) {
+                       z[ind] <- (1/((xs[2] - xs[1])*(ys[2] - ys[1]))) * matrix(c(xs[2] - x, x - xs[1]), nrow = 1, ncol = 2) %*% matrix(c(q11,q21,q12,q22), nrow = 2, ncol = 2) %*% matrix(c(ys[2] - y, y - ys[1]), nrow = 2, ncol = 1)
+                     } else if ( abs(diff(ys)) > 0 ) {
+                       z[ind] <- q11*(ys[2] - y)/(ys[2] - ys[1]) + q12*(y - ys[1])/(ys[2] - ys[1])
+                     } else if ( abs(diff(xs)) > 0 ) {
+                       z[ind] <- q11*(xs[2] - x)/(xs[2] - xs[1]) + q21*(x - xs[1])/(xs[2] - xs[1])
+                     } else {
+                       z[ind] <- gia[[paste0("V", d + 2)]][gia$V1 == ys[1] & gia$V2 == xs[1]]
+                     }
                    }
                  })
     return(z)
@@ -18709,7 +18829,7 @@ server <- function(input,output,session) {
           if (sentence_out == 0) {
             summary_output <- append(summary_output, list(span(paste(current_string, "+"))), after = id_call + sentence_out)
           } else {
-            summary_output <- append(summary_output, list(span(paste("                ",current_string,"+"))), after = id_call + sentence_out) 
+            summary_output <- append(summary_output, list(span(paste("                ",current_string,"+"))), after = id_call + sentence_out)
           }
           sentence_out <- sentence_out + 1
           current_string <- sentence
