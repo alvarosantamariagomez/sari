@@ -2590,6 +2590,41 @@ ui <- function(req) {
   sariUI
 }
 
+giaCache <- new.env()
+loadGIA <- function(model) {
+  if (!is.null(giaCache[[model]])) return(giaCache[[model]])
+  g <- tryCatch({
+    if (model == "ICE-6G-VM5a") {
+      g <- read.table("www/Hvel_drad.12mgrid_512.txt", comment.char = "#", colClasses = "numeric")
+      list(lat = g$V1, lon = g$V2, vals = g[, -(1:2), drop = F])
+    } else if (model == "ICE-6G-ANU") {
+      g <- read.table("www/ICE6G_ANU.txt", colClasses = "numeric")
+      list(lat = g$V2, lon = g$V1, vals = g[, 3, drop = F])
+    } else {
+      g <- read.table("www/GIA_maps_Caron_Ivins_2019.txt", comment.char = "%")[, 1:3]
+      list(lat = g$V1, lon = g$V2, vals = g[, 3, drop = F])
+    }
+  }, error = function(e) NULL)
+  if (is.null(g)) {
+    showNotification(HTML(paste("Unable to read the grid of the GIA model", model)), action = NULL, duration = 15, closeButton = T, id = "bad_gia", type = "error", session = getDefaultReactiveDomain())
+    req(F)
+  }
+  ulat <- sort(unique(g$lat))
+  ulon <- sort(unique(g$lon))
+  ij <- cbind(match(g$lat, ulat), match(g$lon, ulon))
+  grids <- lapply(g$vals, function(v) {
+    a <- matrix(NA_real_, length(ulat), length(ulon))
+    a[ij] <- v
+    cbind(a, a[, 1]) # wrap around lon
+  })
+  if (any(vapply(grids, anyNA, logical(1)))) {
+    showNotification(HTML(paste("The grid of the GIA model", model, "is incomplete")), action = NULL, duration = 15, closeButton = T, id = "bad_gia", type = "error", session = getDefaultReactiveDomain())
+    req(F)
+  }
+  giaCache[[model]] <- list(lat = ulat, lon = c(ulon, ulon[1] + 360), grids = grids)
+  giaCache[[model]]
+}
+
 server <- function(input,output,session) {
   
   # reject bots/headless clients before doing anything
@@ -18464,41 +18499,21 @@ server <- function(input,output,session) {
       showNotification(HTML(paste("The", secondary, "station coordinates are out of bounds.<br>Check the input values.")), action = NULL, duration = 15, closeButton = T, id = "bad_coordinates", type = "error", session = getDefaultReactiveDomain())
       req(info$stop)
     }
-    withProgress(message = 'Interpolating GIA grid',
+    withProgress(message = 'Interpolating the GIA grid',
                  detail = paste("from", input$giaModel), value = 0, {
-                   if (input$giaModel == "ICE-6G-VM5a") {
-                     gia <- read.table("www/Hvel_drad.12mgrid_512.txt", comment.char = "#")
-                   } else if (input$giaModel == "ICE-6G-ANU") {
-                     gia <- read.table("www/ICE6G_ANU.txt")
-                     names(gia) <- c("V2","V1","V3")
-                   } else if (input$giaModel == "Caron & Ivins") {
-                     gia <- read.table("www/GIA_maps_Caron_Ivins_2019.txt", comment.char = "%")[,c(1,2,3)]
-                     y <- 90 - y
-                   } else {
-                     return(z)
-                   }
-                   dimensions <- ncol(gia) - 2
-                   z <- c(0,0,0)
+                   if (!isTruthy(input$giaModel)) return(z)
+                   if (input$giaModel == "Caron & Ivins") y <- 90 - y
+                   g <- loadGIA(input$giaModel)
                    setProgress(0.9)
-                   lat <- unique(gia$V1)
-                   lon <- unique(gia$V2)
-                   xs <- lon[abs(lon - x) %in% sort(abs(lon - x), partial = 1:2)[1:2]]
-                   ys <- lat[abs(lat - y) %in% sort(abs(lat - y), partial = 1:2)[1:2]]
-                   for (d in 1:dimensions) {
-                     q11 <- gia[[paste0("V",d + 2)]][gia$V1 == ys[1] & gia$V2 == xs[1]]
-                     q12 <- gia[[paste0("V",d + 2)]][gia$V1 == ys[2] & gia$V2 == xs[1]]
-                     q21 <- gia[[paste0("V",d + 2)]][gia$V1 == ys[1] & gia$V2 == xs[2]]
-                     q22 <- gia[[paste0("V",d + 2)]][gia$V1 == ys[2] & gia$V2 == xs[2]]
-                     ind <- 4 - d
-                     if ( abs(diff(xs)) > 0 && abs(diff(ys)) > 0 ) {
-                       z[ind] <- (1/((xs[2] - xs[1])*(ys[2] - ys[1]))) * matrix(c(xs[2] - x, x - xs[1]), nrow = 1, ncol = 2) %*% matrix(c(q11,q21,q12,q22), nrow = 2, ncol = 2) %*% matrix(c(ys[2] - y, y - ys[1]), nrow = 2, ncol = 1)
-                     } else if ( abs(diff(ys)) > 0 ) {
-                       z[ind] <- q11*(ys[2] - y)/(ys[2] - ys[1]) + q12*(y - ys[1])/(ys[2] - ys[1])
-                     } else if ( abs(diff(xs)) > 0 ) {
-                       z[ind] <- q11*(xs[2] - x)/(xs[2] - xs[1]) + q21*(x - xs[1])/(xs[2] - xs[1])
-                     } else {
-                       z[ind] <- gia[[paste0("V", d + 2)]][gia$V1 == ys[1] & gia$V2 == xs[1]]
-                     }
+                   i <- findInterval(y, g$lat, all.inside = T)
+                   j <- findInterval(x, g$lon, all.inside = T)
+                   u <- min(max((y - g$lat[i]) / (g$lat[i + 1] - g$lat[i]), 0), 1)
+                   t <- min(max((x - g$lon[j]) / (g$lon[j + 1] - g$lon[j]), 0), 1)
+                   w <- c((1 - t)*(1 - u), t*(1 - u), (1 - t)*u, t*u)
+                   z <- c(0, 0, 0)
+                   for (d in seq_along(g$grids)) {
+                     a <- g$grids[[d]]
+                     z[4 - d] <- sum(w * c(a[i, j], a[i, j + 1], a[i + 1, j], a[i + 1, j + 1]))
                    }
                  })
     return(z)
