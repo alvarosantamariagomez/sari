@@ -15382,37 +15382,67 @@ server <- function(input,output,session) {
   #
   ReadLog <- function(x) {
     removeNotification("bad_sitelog")
-    antrec <- grep("^[34].[x0-9]+ ",readLines(con = x, n = -1L, ok = T, warn = F, skipNul = T), ignore.case = F, perl = T, value = T)
-    dates <- grep(" Date Removed             :",readLines(con = x, n = -1L, ok = T, warn = F, skipNul = T), ignore.case = F, perl = T, value = T)
-    if (length(antrec) > 0 && length(dates) > 0) {
-      ante = c()
-      rece = c()
-      for (l in seq_len(length(dates))) {
-        if (!(grepl('CCYY',dates[[l]]))) {
-          f <- data.frame(strsplit(dates[[l]], " :"))[2,]
-          t <- strptime(f, format = '%Y-%m-%dT%H:%M', tz = "GMT")
-          if (is.na(t)) {
-            t <- strptime(f, format = '%Y-%m-%d', tz = "GMT")
-          }
-          if (!isTruthy(input$tunits) || input$tunits == 3) {
-            e <- decimal_date(t)
-          } else if (input$tunits == 1) {
-            e <- time_length(ymd_hms("1858-11-17 00:00:00") %--% t, unit = "second")/86400  #mjd
-          } else if (input$tunits == 2) {
-            e <- time_length(ymd_hms("1980-01-06 00:00:00") %--% t, unit = "second")/604800 # GPS week
-          }
-          if (grepl('Antenna',antrec[[l]])) {
-            ante <- c(ante,e)
-          } else if (grepl('Receiver',antrec[[1]])) {
-            rece <- c(rece,e)
-          }
+    bad <- function(msg) {
+      showNotification(HTML(paste0("The input sitelog file is empty or has a wrong format.<br>", msg)), action = NULL, duration = 15, closeButton = T, id = "bad_sitelog", type = "warning", session = getDefaultReactiveDomain())
+      NULL
+    }
+    lines <- readLines(con = x, n = -1L, ok = T, warn = F, skipNul = T)
+    sec <- grep("^[0-9]+\\.[x0-9]+ ", lines, perl = T)
+    antrec <- grep("^[34].[x0-9]+ ", lines, perl = T)
+    dates <- grep(" Date Removed             :", lines, perl = T)
+    if (length(antrec) == 0) {
+      return(bad("No receiver (3.x) or antenna (4.x) section header found."))
+    }
+    if (length(dates) == 0) {
+      return(bad("No \"Date Removed\" line found."))
+    }
+    ante = c()
+    rece = c()
+    last <- 0
+    for (r in dates) {
+      prev <- sec[sec < r]
+      if (length(prev) == 0) {
+        return(bad(paste0("No section header found before the \"Date Removed\" at line ", r, ".")))
+      }
+      h <- max(prev)
+      if (!(h %in% antrec)) {
+        return(bad(paste0("The \"Date Removed\" at line ", r, " is in section \"", htmltools::htmlEscape(trimws(lines[h])), "\" (line ", h, "), which is not a receiver or antenna section.")))
+      }
+      if (h < last) {
+        cand <- if (r - last > 1) (last + 1):(r - 1) else integer(0)
+        cand <- cand[grepl("(Receiver|Antenna) Type", lines[cand])]
+        if (length(cand) > 0) {
+          return(bad(paste0("Malformed section header at line ", cand[1], ": \"", htmltools::htmlEscape(lines[cand[1]]), "\".<br>Expected format: \"3.n  Receiver Type\" or \"4.n  Antenna Type\" starting at column 1.")))
+        } else {
+          return(bad(paste0("Missing receiver or antenna section header between lines ", last, " and ", r, ".")))
         }
       }
-      return(list(ante,rece))
-    } else {
-      showNotification("The input sitelog file is empty or has a wrong format.", action = NULL, duration = 10, closeButton = T, id = "bad_sitelog", type = "warning", session = getDefaultReactiveDomain())
-      return(NULL)
+      last <- r
+      header <- lines[h]
+      if (!(grepl('CCYY',lines[r]))) {
+        f <- data.frame(strsplit(lines[r], " :"))[2,]
+        t <- strptime(f, format = '%Y-%m-%dT%H:%M', tz = "GMT")
+        if (is.na(t)) {
+          t <- strptime(f, format = '%Y-%m-%d', tz = "GMT")
+        }
+        if (is.na(t)) {
+          return(bad(paste0("Invalid date at line ", r, ": \"", htmltools::htmlEscape(trimws(f)), "\".<br>Expected format: CCYY-MM-DDThh:mmZ or CCYY-MM-DD.")))
+        }
+        if (!isTruthy(input$tunits) || input$tunits == 3) {
+          e <- decimal_date(t)
+        } else if (input$tunits == 1) {
+          e <- time_length(ymd_hms("1858-11-17 00:00:00") %--% t, unit = "second")/86400  #mjd
+        } else if (input$tunits == 2) {
+          e <- time_length(ymd_hms("1980-01-06 00:00:00") %--% t, unit = "second")/604800 # GPS week
+        }
+        if (grepl('Antenna',header)) {
+          ante <- c(ante,e)
+        } else if (grepl('Receiver',header)) {
+          rece <- c(rece,e)
+        }
+      }
     }
+    return(list(ante,rece))
   }
   #
   ReadInfo <- function(x,y,z) {
