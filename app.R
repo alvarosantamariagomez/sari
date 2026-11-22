@@ -564,6 +564,12 @@ sariUI <- fluidPage(theme = shinytheme("spacelab"), lang = "en",
                       html {scrollbar-gutter: stable;}
                       #permanent:checked + span {color: #DF536B; font-weight: bold;}
                       #click2collect:checked + span {color: #DF536B; font-weight: bold;}
+                      @media (min-width: 768px) {
+                        #main-panel pre,
+                        #main-panel .shiny-text-output { font-size: 115%; }
+                        #main-panel .shiny-html-output:not([id^='tabName']) { font-size: 115%; }
+                        #main-panel .shiny-html-output pre { font-size: inherit; }
+                      }
                       ")
                   ),
                   tags$style(type = "text/css", "#inline label{ display: table-cell; text-align: left; vertical-align: middle; padding: 0px 20px;} #inline .form-group { display: table-row; padding: 0px 20px;}"),
