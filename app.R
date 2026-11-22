@@ -2775,7 +2775,7 @@ server <- function(input,output,session) {
                           res = NULL, mod = NULL, results = NULL, filter = NULL, design = NULL,
                           filterRes = NULL, kalman = NULL, equation = NULL, ordinate = NULL, midas_vel = NULL,
                           midas_sig = NULL, midas_all = NULL, midas_vel2 = NULL, midas_sig2 = NULL,
-                          mle = NULL, verif = NULL, pattern = NULL, unc = NULL, vondrak = NULL, wave = NULL,
+                          mle = NULL, verif = NULL, pattern = NULL, patternOn = NULL, patternBins = NULL, unc = NULL, vondrak = NULL, wave = NULL,
                           noise = NULL, noiseQ = NULL, noiseP = NULL, noiseF = NULL, noiseCache = NULL, fs = NULL, names = NULL, KFnames = NULL, LScoefs = NULL, amp = NULL, psd = NULL,
                           col = NULL, spectra = NULL, spectra_old = NULL, title = NULL, var = NULL, wavelet = NULL,
                           offsetEpochs = NULL, offsetEpochs1 = NULL, offsetEpochs2 = NULL, offsetEpochs3 = NULL, periods = NULL, breakEpochs = NULL,
@@ -3615,6 +3615,8 @@ server <- function(input,output,session) {
     info$noise <- (sd(head(trans$y, 30)) + sd(tail(trans$y, 30)))/2
     # dealing with the kalman filter series
     if (input$fitType == 2 && length(trans$mod) > 0 && length(trans$res) > 0) {
+      # mod/res are taken again from the KF series, i.e. without the waveform estimated from the residuals
+      if (identical(trans$patternOn, "res")) trans$patternOn <- NULL
       if (sum(status, na.rm = T) < sum(isolate(db1[[info$db1]]$status.kf), na.rm = T)) {
         trans$mod <- trans$mod0[!is.na(status) & status]
         trans$res <- trans$res0[!is.na(status) & status]
@@ -4151,7 +4153,7 @@ server <- function(input,output,session) {
       }
       # plotting fit results
       if (length(trans$mod) > 0 && isTruthy(info$run)) {
-        mc <- modelCurve(input$tab, trans$x, trans$mod)
+        mc <- modelCurve(input$tab, trans$x, trans$mod, waveform = T)
         lines(mc$x, mc$y, col = SARIcolors[2], lwd = 3)
       }
       if (length(trans$filter) > 0 && input$filter == T && input$series2filter == 1) {
@@ -4746,6 +4748,8 @@ server <- function(input,output,session) {
             aprioriPut(synthesis$coefficients[,1], synthesis$coefficients[,2])
             trans$res <- res
             trans$mod <- mod
+            # new fit: the waveform estimated from the previous residuals is no longer applied
+            if (identical(trans$patternOn, "res")) trans$patternOn <- NULL
             moderror <- try(sqrt(rowSums((jacobian %*% synthesis$cov.unscaled) * jacobian)), silent = F)
             if (!inherits(moderror,"try-error") && !is.null(moderror)) {
               trans$moderror <- moderror
@@ -4779,7 +4783,18 @@ server <- function(input,output,session) {
               if (inherits(full, "try-error") || length(full) != length(xf) || !any(is.finite(full))) {
                 showNotification(HTML("Could not compute the model on the full time grid.<br>The model is plotted at the observed epochs only."), action = NULL, duration = 10, closeButton = T, id = "bad_fullmodel", type = "warning", session = getDefaultReactiveDomain())
               } else {
-                trans$fullModel[[paste0("y", input$tab)]] <- unname(full) + trans$ordinate
+                full <- unname(full) + trans$ordinate
+                # adding back the waveform removed from the series before the fit
+                if (isTruthy(input$correct_waveform) && length(trans$pattern) > 0) {
+                  wf <- waveformAt(xf)
+                  if (length(wf) == length(xf)) {
+                    trans$fullModel[[paste0("y", input$tab)]] <- full + wf
+                  } else {
+                    showNotification(HTML("Could not compute the waveform on the full time grid.<br>The model is plotted at the observed epochs only."), action = NULL, duration = 10, closeButton = T, id = "bad_fullmodel", type = "warning", session = getDefaultReactiveDomain())
+                  }
+                } else {
+                  trans$fullModel[[paste0("y", input$tab)]] <- full
+                }
               }
             }
             # keeping results for the overview plot
@@ -5127,6 +5142,7 @@ server <- function(input,output,session) {
                          trans$mod0[which(trans$mod0)] <- trans$mod
                          trans$mod0[!db1[[info$db1]][[paste0("status",input$tab)]]] <- NA
                          trans$res <- y - trans$mod
+                         if (identical(trans$patternOn, "res")) trans$patternOn <- NULL
                          trans$res0 <- db1[[info$db1]][[paste0("status",input$tab)]]
                          trans$res0[which(trans$res0)] <- trans$res
                          trans$mod0[!db1[[info$db1]][[paste0("status",input$tab)]]] <- NA
@@ -5515,14 +5531,22 @@ server <- function(input,output,session) {
     removeNotification("bad_waveform_period")
     if (isTruthy(input$correct_waveform)) {
       trans$pattern <- NULL
+      trans$patternOn <- NULL
       trans$wave <- inputs$waveformPeriod
     } else {
       trans$wave <- NULL
-      # removing the previous estimated waveform from the filter series
-      if (isTruthy(trans$pattern) && length(trans$pattern) > 0 && length(trans$filterRes) > 0) {
-        trans$filter <- trans$filter - trans$pattern
-        trans$filterRes <- trans$filterRes + trans$pattern
+      # removing the previous estimated waveform from the series it was added to (model/residuals or filter)
+      if (length(trans$pattern) > 0) {
+        if (identical(trans$patternOn, "res") && length(trans$res) == length(trans$pattern)) {
+          trans$mod <- trans$mod - trans$pattern
+          trans$res <- trans$res + trans$pattern
+        } else if (identical(trans$patternOn, "filter") && length(trans$filterRes) == length(trans$pattern)) {
+          trans$filter <- trans$filter - trans$pattern
+          trans$filterRes <- trans$filterRes + trans$pattern
+        }
+        trans$pattern <- NULL
       }
+      trans$patternOn <- NULL
       if (length(trans$x) > 0 && (length(trans$res) > 0 || length(trans$filterRes) > 0) && isTruthy(input$waveform) && isTruthy(inputs$waveformPeriod)) {
         if (nchar(inputs$waveformPeriod) > 0 && !is.na(as.numeric(inputs$waveformPeriod)) && as.numeric(inputs$waveformPeriod) > 2*info$sampling  && as.numeric(inputs$waveformPeriod) < abs(info$length)/2) {
           withProgress(message = 'Computing the periodic waveform.',
@@ -5545,6 +5569,18 @@ server <- function(input,output,session) {
                          }
                          result <- result[order(result$x0),]
                          trans$pattern <- result$avg
+                         # keeping the waveform per phase bin to evaluate it at any epoch (full model grid)
+                         trans$patternBins <- list(z = average$z, avg = average$avg, period = as.numeric(inputs$waveformPeriod), sampling = info$sampling, tunits = input$tunits)
+                         if (verbosity > 0) cat(file = stderr(), mySession, "Computing periodic waveform", "\n")
+                         if (length(trans$res) > 0) {
+                           trans$mod <- trans$mod + trans$pattern
+                           trans$res <- trans$res - trans$pattern
+                           trans$patternOn <- "res"
+                         } else if (length(trans$filterRes) > 0) {
+                           trans$filter <- trans$filter + trans$pattern
+                           trans$filterRes <- trans$filterRes - trans$pattern
+                           trans$patternOn <- "filter"
+                         }
                          if (verbosity > 0) cat(file = stderr(), mySession, "Computing periodic waveform", "\n")
                          if (length(trans$res) > 0) {
                            trans$mod <- trans$mod + trans$pattern
@@ -5578,21 +5614,6 @@ server <- function(input,output,session) {
                        })
         } else {
           showNotification(HTML("The period of the waveform is not valid.<br>Check the input value."), action = NULL, duration = 10, closeButton = T, id = "bad_waveform_period", type = "error", session = getDefaultReactiveDomain())
-          if (length(trans$pattern) > 0) {
-            if (length(trans$res) > 0) {
-              trans$mod <- trans$mod - trans$pattern
-              trans$res <- trans$res + trans$pattern
-            }
-            trans$pattern <- NULL
-          }
-        }
-      } else {
-        if (length(trans$pattern) > 0) {
-          if (length(trans$res) > 0) {
-            trans$mod <- trans$mod - trans$pattern
-            trans$res <- trans$res + trans$pattern
-          }
-          trans$pattern <- NULL
         }
       }
     }
@@ -6367,6 +6388,8 @@ server <- function(input,output,session) {
       trans$filter <- NULL
       trans$filterRes <- NULL
     }
+    # new filter series: the waveform estimated from the previous filter residuals is no longer applied
+    if (identical(trans$patternOn, "filter")) trans$patternOn <- NULL
     #
     if (isTruthy(debug)) {
       debugMem()
@@ -16599,7 +16622,7 @@ server <- function(input,output,session) {
     # Adding and formatting the fit/filter/noise columns for each component
     if (input$tab < 4) {
       if ((input$fitType == 1 || input$fitType == 2) && isTruthy(trans$res) && length(trans$res) > 0) {
-        if (isTruthy(trans$pattern) && length(trans$pattern) > 0 && isTruthy(input$waveform) && isTruthy(inputs$waveformPeriod) && inputs$waveformPeriod > 0) {
+        if (identical(trans$patternOn, "res") && length(trans$pattern) == length(trans$mod)) {
           model <- trans$mod - trans$pattern
           residuals <- trans$res + trans$pattern
         } else {
@@ -16632,7 +16655,7 @@ server <- function(input,output,session) {
         }
       }
       if (input$filter == T && (isTruthy(inputs$low) || isTruthy(inputs$high)) && isTruthy(trans$filter) && length(trans$filter) > 0) {
-        if (isTruthy(trans$pattern) && length(trans$pattern) > 0 && input$waveform && isTruthy(inputs$waveformPeriod) && inputs$waveformPeriod > 0 && isTruthy(trans$filterRes) && length(trans$filterRes) > 0 && input$series2filter == 1) {
+        if (identical(trans$patternOn, "filter") && length(trans$pattern) == length(trans$filter)) {
           smooth <- trans$filter - trans$pattern
           smooth.residuals <- trans$filterRes + trans$pattern
         } else {
@@ -19164,12 +19187,44 @@ server <- function(input,output,session) {
     invisible(!inherits(ok, "try-error"))
   }
   #
-  modelCurve <- function(tab, x_obs, y_obs) {
-    yf <- NULL
-    if (input$fitType == 1 && length(trans$pattern) == 0 && !is.null(trans$fullModel)) {
-      yf <- trans$fullModel[[paste0("y", tab)]]
+  waveformAt <- function(xq) {
+    b <- trans$patternBins
+    if (is.null(b) || !any(is.finite(b$avg)) || !identical(b$tunits, input$tunits)) return(NULL)
+    phase <- xq %% b$period
+    wq <- b$avg[match(floor(phase/b$sampling), b$z)]
+    miss <- which(is.na(wq))
+    if (length(miss) > 0) {
+      # interpolate phase bins without data
+      pc <- (b$z + 0.5)*b$sampling
+      wq[miss] <- approx(c(pc - b$period, pc, pc + b$period), rep(b$avg, 3), xout = phase[miss], ties = mean)$y
     }
-    if (length(yf) > 0 && any(is.finite(yf))) list(x = trans$fullModel$x, y = yf) else list(x = x_obs, y = y_obs)
+    if (anyNA(wq)) NULL else wq
+  }
+  #
+  modelCurve <- function(tab, x_obs, y_obs, waveform = F) {
+    yf <- NULL
+    if (input$fitType == 1 && !is.null(trans$fullModel)) {
+      yf <- trans$fullModel[[paste0("y", tab)]]
+      # adding the waveform estimated from the residuals
+      if (isTRUE(waveform) && identical(trans$patternOn, "res") && length(trans$pattern) > 0 && length(yf) > 0 && any(is.finite(yf))) {
+        if (identical(trans$patternBins$tunits, input$tunits)) {
+          wf <- waveformAt(trans$fullModel$x)
+          if (length(wf) == length(yf)) {
+            yf <- yf + wf
+          } else {
+            yf <- NULL
+            showNotification(HTML("Could not compute the waveform on the full time grid.<br>The model is plotted at the observed epochs only."), action = NULL, duration = 10, closeButton = T, id = "bad_fullwaveform", type = "warning", session = getDefaultReactiveDomain())
+          }
+        } else {
+          yf <- NULL # time units just changed, the waveform is being recomputed
+        }
+      }
+    }
+    if (length(yf) > 0 && any(is.finite(yf))) {
+      list(x = trans$fullModel$x, y = yf) 
+    } else {
+      list(x = x_obs, y = y_obs)
+    }
   }
   #
   decaySetup <- function(x, y, sy, t0, span, steps) {
