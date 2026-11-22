@@ -4075,9 +4075,7 @@ server <- function(input,output,session) {
           color <- SARIcolors[3]
           alfa <- 0.2
           shade <- adjustcolor(color, alpha.f = alfa)
-          ba <- trans$y2 + trans$sy2
-          bb <- trans$y2 - trans$sy2
-          polygon(c(trans$x2, rev(trans$x2)), c(ba, rev(bb)), col = shade, border = NA)
+          sigmaPolygon(trans$x2, trans$y2, trans$sy2, shade)
         }
         axis(side = 4, at = NULL, labels = T, tick = T, line = NA, pos = NA, outer = F)
         par(new = T)
@@ -5573,9 +5571,7 @@ server <- function(input,output,session) {
                              waveform <- data.frame(x = result[toplot,]$x, y = result[toplot,]$avg, sy = result[toplot,]$std)
                              waveform <- waveform[order(waveform$x),]
                              plot(waveform$x,waveform$y, type = symbol, pch = 20, xlab = "Epoch of period", ylab = "Average value", main = title)
-                             ba <- waveform$y + waveform$sy
-                             bb <- waveform$y - waveform$sy
-                             polygon(c(waveform$x, rev(waveform$x)), c(ba, rev(bb)), col = rgb(0,0,0,0.2), border = NA)
+                             sigmaPolygon(waveform$x, waveform$y, waveform$sy, rgb(0,0,0,0.2), gaps = trans$gaps)
                            }
                          }, width = reactive(info$width))
                          setProgress(1)
@@ -11410,9 +11406,7 @@ server <- function(input,output,session) {
           color <- SARIcolors[3]
           alfa <- 0.5
           shade <- adjustcolor(color, alpha.f = alfa)
-          ba <- y12 + sy12
-          bb <- y12 - sy12
-          polygon(c(x2, rev(x2)), c(ba, rev(bb)), col = shade, border = NA)
+          sigmaPolygon(x2, y12, sy12, shade)
         }
         axis(side = 1, labels = F, tick = F)
         axis(side = 2, labels = F, tick = F)
@@ -11444,9 +11438,7 @@ server <- function(input,output,session) {
         color <- SARIcolors[1]
         alfa <- 0.2
         shade <- adjustcolor(color, alpha.f = alfa)
-        ba <- y1 + sy1
-        bb <- y1 - sy1
-        polygon(c(x[valid1], rev(x[valid1])), c(ba[valid1], rev(bb[valid1])), col = shade, border = NA)
+        sigmaPolygon(x[valid1], y1[valid1], sy1[valid1], shade, gaps = trans$gaps)
       }
       axis(side = 1, labels = F, tick = T)
       modelTrend <- 0
@@ -11550,9 +11542,7 @@ server <- function(input,output,session) {
           color <- SARIcolors[3]
           alfa <- 0.5
           shade <- adjustcolor(color, alpha.f = alfa)
-          ba <- y22 + sy22
-          bb <- y22 - sy22
-          polygon(c(x2, rev(x2)), c(ba, rev(bb)), col = shade, border = NA)
+          sigmaPolygon(x2, y22, sy22, shade)
         }
         axis(side = 1, labels = F, tick = F)
         axis(side = 2, labels = F, tick = F)
@@ -11584,9 +11574,7 @@ server <- function(input,output,session) {
         color <- SARIcolors[1]
         alfa <- 0.2
         shade <- adjustcolor(color, alpha.f = alfa)
-        ba <- y2 + sy2
-        bb <- y2 - sy2
-        polygon(c(x[valid1], rev(x[valid1])), c(ba[valid1], rev(bb[valid1])), col = shade, border = NA)
+        sigmaPolygon(x[valid2], y2[valid2], sy2[valid2], shade, gaps = trans$gaps)
       }
       axis(side = 1, labels = F, tick = T)
       modelTrend <- 0
@@ -11691,9 +11679,7 @@ server <- function(input,output,session) {
           color <- SARIcolors[3]
           alfa <- 0.5
           shade <- adjustcolor(color, alpha.f = alfa)
-          ba <- y32 + sy32
-          bb <- y32 - sy32
-          polygon(c(x2, rev(x2)), c(ba, rev(bb)), col = shade, border = NA)
+          sigmaPolygon(x2, y32, sy32, shade)
         }
         axis(side = 1, labels = F, tick = F)
         axis(side = 2, labels = F, tick = F)
@@ -11725,9 +11711,7 @@ server <- function(input,output,session) {
         color <- SARIcolors[1]
         alfa <- 0.2
         shade <- adjustcolor(color, alpha.f = alfa)
-        ba <- y3 + sy3
-        bb <- y3 - sy3
-        polygon(c(x[valid1], rev(x[valid1])), c(ba[valid1], rev(bb[valid1])), col = shade, border = NA)
+        sigmaPolygon(x[valid3], y3[valid3], sy3[valid3], shade, gaps = trans$gaps)
       }
       if (input$giaType == 1 && length(trans$gia[!is.na(trans$gia)]) == 3) {
         xx <- median(x[valid3][x[valid3] > x.range[1] & x[valid3] < x.range[2]], na.rm = T)
@@ -15842,9 +15826,7 @@ server <- function(input,output,session) {
     }
     if (sigma == T) {
       if (length(y) == length(z)) {
-        ba <- y + z
-        bb <- y - z
-        polygon(c(x, rev(x)), c(ba, rev(bb)), col = rgb(0,0,0,0.2), border = NA)
+        sigmaPolygon(x, y, z, rgb(0,0,0,0.2), gaps = trans$gaps)
       } else {
         if (verbosity > 0) cat(file = stderr(), mySession, paste0("Different length of the series values (", length(y), ") and error bars (", length(z), "\n"))
         showNotification(HTML("Something is wrong with the series plot and the error bars could not be plotted.<br>Please contact the author to provide feedback"), action = NULL, duration = 10, closeButton = T, id = "wrong_series", type = "error", session = getDefaultReactiveDomain())
@@ -16035,9 +16017,7 @@ server <- function(input,output,session) {
           color <- SARIcolors[3]
           alfa <- 0.2
           shade <- adjustcolor(color, alpha.f = alfa)
-          ba <- y2 + sy2
-          bb <- y2 - sy2
-          polygon(c(x2, rev(x2)), c(ba, rev(bb)), col = shade, border = NA)
+          sigmaPolygon(x2, y2, sy2, shade)
         }
         axis(side = 4, at = NULL, labels = T, tick = T, line = NA, pos = NA, outer = F)
         par(new = T)
@@ -19471,6 +19451,49 @@ server <- function(input,output,session) {
       incProgress(0.9 / length(scales))
     }
     list(x = loc + x0, y = scales, z = array(z, dim = c(nloc, length(scales), 1)), amp = amp)
+  }
+  #
+  sigmaPolygon <- function(x, y, sy, col, k = 5, win = 11, gaps = NULL) {
+    ok <- is.finite(x) & is.finite(y) & is.finite(sy)
+    useGrid <- !is.null(gaps) && all(ok) && sum(gaps) == length(x) && !all(gaps)
+    x <- x[ok]
+    y <- y[ok]
+    sy <- sy[ok]
+    n <- length(x)
+    if (n == 0) return(invisible(NULL))
+    if (n > 1) {
+      if (useGrid) {
+        brk <- diff(which(gaps)) - 1 >= k - 1
+      } else {
+        o <- order(x)
+        x <- x[o]
+        y <- y[o]
+        sy <- sy[o]
+        dx <- diff(x)
+        nominal <- median(dx[dx > 0])
+        if (length(dx) >= 3) {
+          w <- min(win, length(dx) - (length(dx) + 1) %% 2)
+          ref <- pmax(runmed(dx, w, endrule = "median"), nominal)
+        } else {
+          ref <- rep(nominal, length(dx))
+        }
+        brk <- dx > k * ref
+      }
+      seg <- cumsum(c(T, brk))
+    } else {
+      seg <- 1
+    }
+    px <- py <- numeric(0)
+    for (s in split(seq_len(n), seg)) {
+      if (length(s) == 1) {
+        segments(x[s], y[s] - sy[s], x[s], y[s] + sy[s], col = col, lwd = 2)
+      } else {
+        px <- c(px, x[s], rev(x[s]), NA)
+        py <- c(py, y[s] + sy[s], rev(y[s] - sy[s]), NA)
+      }
+    }
+    if (length(px) > 0) polygon(px, py, col = col, border = NA)
+    invisible(NULL)
   }
 }
 
