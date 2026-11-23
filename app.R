@@ -718,7 +718,7 @@ sariUI <- fluidPage(theme = shinytheme("spacelab"), lang = "en",
                                          # Sidebar menu ####
                                          sidebarPanel(
                                            width = 4,
-                                           style = "position:fixed;width:inherit;",
+                                           style = "position:fixed;width:inherit;z-index:2;",
                                            id = "side-panel",
                                            bsCollapse(id = "menu", open = c(1), multiple = T,
 
