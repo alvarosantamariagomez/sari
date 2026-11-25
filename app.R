@@ -11314,6 +11314,11 @@ server <- function(input,output,session) {
         sy22 <- db2[[info$db2]]$sy2
         sy32 <- db2[[info$db2]]$sy3
       }
+      if (input$format2 == 4) {
+        # 1D secondary series: plotting the same series against each component
+        y22 <- y32 <- y12
+        sy22 <- sy32 <- sy12
+      }
       if (input$ne) {
         y12b <- y12
         y12 <- y22
