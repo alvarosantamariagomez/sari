@@ -2865,7 +2865,6 @@ server <- function(input,output,session) {
         }
         info$welcome <- F
       }
-      mySession <<- as.integer(runif(n = 1, min = 1, max = 999999)) # setting anonymous user' session id
       load_data(4) # load the app
     }
     # setting the IU options that are defined at the server side
