@@ -55,7 +55,6 @@ check_load <- function(packages) {
 # Shinyapps & local version
 # suppressPackageStartupMessages(suppressMessages(suppressWarnings({
 #   library(leaflet, verbose = F, quietly = T)
-#   library(geojsonio, verbose = F, quietly = T)
 #   library(Rcpp, verbose = F, quietly = T)
 #   library(RcppArmadillo, verbose = F, quietly = T)
 #   library(RcppEigen, verbose = F, quietly = T)
@@ -63,7 +62,6 @@ check_load <- function(packages) {
 # GitHub version
 optionalPackages <- c(
   "leaflet",
-  "geojsonio",
   "Rcpp",
   "RcppArmadillo",
   "RcppEigen"
@@ -9116,8 +9114,9 @@ server <- function(input,output,session) {
         lon <- inputs$station_lon
         lon <- ifelse(lon > 180, lon - 360, lon)
         lon <- ifelse(lon < -180, lon + 360, lon)
-        if (exists("geojson_read", mode = "function") && file.exists("www/PB2002_plates.json")) {
-          plates <- geojsonio::geojson_read("www/PB2002_plates.json", what = "sp")
+        # line 9008
+        if (requireNamespace("sf", quietly = T) && file.exists("www/PB2002_plates.json")) {
+          plates <- sf::st_read("www/PB2002_plates.json", quiet = T)
           map <- leaflet(plates, options = leafletOptions(dragging = F, zoomControl = F, doubleClickZoom = F, scrollWheelZoom = "center", minZoom = 1)) %>%
             addTiles() %>%
             addPolygons(

@@ -6,18 +6,58 @@ https://hub.docker.com/r/alvarosg/sari
 
 Note 2: If you have the choice between a Windows and a Linux (including WSL) installation, it is recommended to install SARI on a Linux/WSL machine as SARI may run faster.
 
-Note 3: If you want to run SARI from a WSL terminal, for instance by using the sari.sh script, you need to install R and all the package dependencies on WSL. The Windows installation is not necessary if you only want to run SARI from WSL.
+Note 3: If you want to run SARI from a WSL terminal, for instance by using the sari.sh script (see 6.5), you need to install R and all the package dependencies on WSL. The Windows installation is not necessary if you only want to run SARI from WSL.
 
 
 
-1) Install R version 4.4.3 (Trophy Case) following the official R documentation here
-https://cran.rstudio.com/bin/windows/base/
+1) Install R version 4.4.3 (Trophy Case)
 
-If you are installing a newer R version, please note that SARI has been tested on R version 4.4.3. It is recommended to install specific R release.
+SARI has been tested on R version 4.4.3. Newer R versions may work, but it is recommended to install this specific R release. Note that the default download links on CRAN always point to the latest R version, not to 4.4.3.
+
+1.1) Windows
+Download and run the R-4.4.3-win.exe installer from:
+https://cran.r-project.org/bin/windows/base/old/4.4.3/
+
+1.2) MacOS
+Download and install the .pkg file that matches your processor. Type "uname -m" in a terminal to check which processor you have:
+- arm64 (Apple silicon, M1/M2/M3/...):
+  https://cran.r-project.org/bin/macosx/big-sur-arm64/base/R-4.4.3-arm64.pkg
+- x86_64 (Intel):
+  https://cran.r-project.org/bin/macosx/big-sur-x86_64/base/R-4.4.3-x86_64.pkg
+
+Do not install R with Homebrew ("brew install r"): it always installs the latest R version, and the CRAN precompiled packages do not work with it.
+
+1.3) Linux/WSL
+The R packages provided by the Linux distributions and by the CRAN apt repository install the latest R version. To install R 4.4.3, use the precompiled R builds provided by Posit (Ubuntu, Debian, RHEL, SUSE):
+https://docs.posit.co/resources/install-r.html
+https://docs.posit.co/resources/install-r.html
+
+Example for Ubuntu 24.04 (replace ubuntu-2404 by ubuntu-2604 for Ubuntu 26.03, or by ubuntu-2204 for Ubuntu 22.04):
+export R_VERSION=4.4.3
+curl -O https://cdn.posit.co/r/ubuntu-2404/pkgs/r-${R_VERSION}_1_$(dpkg --print-architecture).deb
+sudo apt-get update
+sudo apt-get install ./r-${R_VERSION}_1_$(dpkg --print-architecture).deb
+sudo ln -s /opt/R/${R_VERSION}/bin/R /usr/local/bin/R
+sudo ln -s /opt/R/${R_VERSION}/bin/Rscript /usr/local/bin/Rscript
+
+R is installed in /opt/R/4.4.3 and does not interfere with other R versions already installed on the system.
+
+1.4) Alternative for all systems: rig, the R installation manager rig can install and switch between several R versions on Windows, MacOS and Linux:
+https://rig.r-lib.org/install.html
+
+Once rig is installed:
+rig add 4.4.3
+rig default 4.4.3
+
+1.5) Check the installed version
+Open a new terminal or R console and type:
+R --version
+
+The first line must show "R version 4.4.3 (2025-02-28) -- "Trophy Case"".
 
 
 
-2) It is recommended to install RStudio if you plan to debug and/or contribute to the code development. It can also be used to run SARI, although this is not mandatory (see running options in point 6 below).
+2) If you plan to debug and/or contribute to the code development, it is recommended to install RStudio. It can also be used to run SARI, although this is not mandatory (see all the running options in point 6 below).
 https://www.rstudio.com/products/rstudio/download/
 
 
@@ -27,88 +67,108 @@ https://www.rstudio.com/products/rstudio/download/
 3.1) If using Windows: install Rtools following these instructions  
 https://cran.r-project.org/bin/windows/Rtools/rtools44/rtools.html
 
-Once Rtools is installed, to use it, you must first install and load the devtools package.  
-On the R/RStudio console type:
-
-install.packages("devtools")
-library(devtools)
-
+Use the default installation folder (C:\rtools44) so that R finds Rtools automatically.
+To check it, type on the R/RStudio console:
+Sys.which("make")
+which must return a path inside C:\rtools44.
+Rtools is also required to use the optional C++ functions (see point 5.3).
 
 3.2) If using MacOS: install Xcode and a GNU Fortran compiler (not fully tested, feedback is welcome) following:  
 https://mac.r-project.org/tools/
 
-
 3.3) If using Linux/WSL: install the following packages on your system (it may vary depending on the Linux distro, feedback is welcome):  
 
-sudo apt-get install -y make zlib1g-dev libcurl4-openssl-dev libssl-dev libfontconfig1-dev libfreetype6-dev libfribidi-dev libharfbuzz-dev libjpeg-dev libpng-dev libtiff-dev pandoc libicu-dev libxml2-dev git libgit2-dev
+Debian/Ubuntu:
+sudo apt-get update
+sudo apt-get install -y build-essential gfortran zlib1g-dev libcurl4-openssl-dev libssl-dev libxml2-dev libfontconfig1-dev libfreetype6-dev libfribidi-dev libharfbuzz-dev libjpeg-dev libpng-dev libtiff-dev libwebp-dev libicu-dev git
+
+Fedora/RHEL (not tested, feedback is welcome):
+sudo dnf install -y make gcc gcc-c++ gcc-gfortran zlib-devel libcurl-devel openssl-devel libxml2-devel fontconfig-devel freetype-devel fribidi-devel harfbuzz-devel libjpeg-turbo-devel libpng-devel libtiff-devel libwebp-devel libicu-devel git
+
+For the optional location map (see point 5.1), also install:
+Debian/Ubuntu: sudo apt-get install -y libgdal-dev libgeos-dev libproj-dev libudunits2-dev libsqlite3-dev
+Fedora/RHEL:   sudo dnf install -y gdal-devel geos-devel proj-devel udunits2-devel sqlite-devel
 
 
 
-4) Install all the R packages listed below and their dependencies from CRAN. 
-The two methods indicated below will install the precompiled binaries for each package and their dependencies.
+4) Install the R packages needed by SARI
 
-4.1) On Rstudio, go to Tools -> Install Packages  
-Then copy & paste the following list of packages separated by commas:
+4.1) Select the package repository to install precompiled binaries (recommended)
 
-data.table, devtools, dlm, fields, httr, import, lubridate, magrittr, markdown, matrixStats, numDeriv, pracma, psych, RColorBrewer, RCurl, XML, jsonlite, shinyBS, shinycssloaders, shinyjs, shinythemes, shiny, spectral, strucchange, tseries, foreach, mnormt, ragg
+On the R/RStudio console:
 
-4.2) On the R/RStudio console, use the following command:
- 
-install.packages(c("data.table", "devtools", "dlm", "fields", "httr", "import", "lubridate", "magrittr", "markdown", "matrixStats", "numDeriv", "pracma", "psych", "RColorBrewer", "RCurl", "XML", "jsonlite", "shinyBS", "shinycssloaders", "shinyjs", "shinythemes", "shiny", "spectral", "strucchange", "tseries", "foreach", "mnormt", "ragg"))
+On Windows and MacOS:
+options(repos = c(CRAN = "https://packagemanager.posit.co/cran/2026-10-22"))
 
+On Linux/WSL (replace "noble" by the code name of your distro):
+options(HTTPUserAgent = sprintf("R/%s R (%s)", getRversion(), paste(getRversion(), R.version["platform"], R.version["arch"], R.version["os"])))
+options(repos = c(CRAN = "https://packagemanager.posit.co/cran/__linux__/noble/2026-10-22"))
 
+These options only apply to the current R session: run the next steps in the same session.
 
-5) In addition, the following packages are optional and allow for additional analysis, visualization features or faster functions:
+If you skip this step and install from CRAN directly:
+- on Linux, all packages will be compiled from source (see point 3);
+- on Windows and MacOS, CRAN no longer provides binaries of new package versions for R 4.4. R will ask "Do you want to install from sources the packages which need compilation?". Answering "no" installs the most recent binaries available for R 4.4; answering "yes" requires the tools of point 3.
 
-5.1) The "leaflet" package allows you to add a map showing the station location and the nearby plate tectonic boundaries, if the station coordinates are known. This package can be installed like the others before, but it requires the GDAL library to be installed first, at least in order to compile the package on a Linux system. For Windows, this can be avoided by installing the package binary file.  
+4.2) Install the packages
 
-More information about the GDAL library here:  
-https://gdal.org/download.html
+install.packages(c("data.table", "dlm", "fields", "httr", "jsonlite", "lubridate", "magrittr", "markdown", "matrixStats", "mnormt", "numDeriv", "pracma", "psych", "ragg", "RColorBrewer", "RCurl", "shiny", "shinyBS", "shinycssloaders", "shinyjs", "shinythemes", "spectral", "strucchange", "tseries", "XML"))
 
-
-5.2) The "geojsonio" package allows you to add the names of the tectonic plates on the location map. This package can be installed like the others before, but it requires the "sf" and "leaflet" packages to be installed first (see the previous section 5.2). It may be possible that the "sf" package needs to be installed from the file available at https://cran.rstudio.com/bin/windows/contrib/4.4/sf_1.0-20.zip (see the previous section 5.1.2).
-
-
-5.3) If using a Windows machine, the "Rcpp", "RcppArmadillo" and "RcppEigen" packages allow you to compile ad hoc C++ functions defined in the 'functions.cpp' file, which would speed up the noise analysis on a Windows machine by about 4 times. These packages can be installed just like the others before. The ad hoc C++ functions themselves will be compiled each time the SARI app is run and this will take a few seconds.
+The first time, R may ask whether to use a personal library: answer yes.
 
 
 
-6) Once all the packages are installed, there are three different ways to run SARI:
+5) Optional packages
 
-6.1) From the RStudio UI, clone or download the SARI repo, open the app.R script and do one of the following:
+The following packages are not required, but they enable additional features. SARI checks at startup which of them are installed. If you selected a package repository in point 4.1, run these commands in the same R session.
 
-click on RunApp -> run external
+5.1) Location map: "leaflet"
+Shows a map with the station location, the nearby plate tectonic boundaries and the plate names, if the station coordinates are known. The map background is downloaded from OpenStreetMap, so an internet connection is needed.
+install.packages("leaflet")
 
-or
+On Windows and MacOS, the precompiled leaflet package includes everything needed.
+On Linux/WSL, leaflet depends on the "sf" and "terra" packages, which require the GDAL, GEOS and PROJ libraries (see point 3).
 
-go to Code -> Source
+5.2) Faster noise analysis on Windows: "Rcpp", "RcppArmadillo" and "RcppEigen"
+On Windows only, these packages compile ad hoc C++ functions defined in the 'functions.cpp' file, which speed up the noise analysis by about 4 times. The C++ functions are compiled the first time SARI starts, which takes a few seconds.
+install.packages(c("Rcpp", "RcppArmadillo", "RcppEigen"))
 
-or
-
-Ctrl + Shift + S
-
-
-6.2) From the R/RStudio console, type one of these:
-
-To run SARI without cloning the repo:  
-
-library(shiny)    
-runGitHub("sari", "alvarosantamariagomez", launch.browser=T)
-
-or after cloning or downloading the SARI repo:  
-
-runApp("/path/to/the/downloaded/SARI/app.R/file")
+These packages require Rtools (see point 3.1).
+On Linux and MacOS, these optional packages are not used.
 
 
-6.3) On a Unix-like terminal using the sari.sh shell script located in the scripts/ folder of the SARI repo.  
-This shell script can also be used to start a local SARI session with Docker or a remote SARI session on Shinyapps.io without installing SARI.
+
+6) Run SARI
+
+Once all the packages are installed, there are five different ways to run SARI.
+In all cases, SARI opens in your web browser. To stop it, close the browser tab and press Esc in the RStudio/R console or Ctrl+C in the terminal.
+On Windows, if the optional C++ functions are used (see point 5.2), they are compiled at startup, which takes a few seconds.
+
+6.1) From the RStudio UI:
+Clone or download the SARI GitHub repository, open the app.R file and click on the arrow next to the "Run App" button, then select "Run External". Then click on "Run App".
+
+6.2) From the R/RStudio console, after cloning the SARI GitHub repository:
+shiny::runApp("/path/to/sari", launch.browser = TRUE)
+
+where /path/to/sari is the folder containing the app.R file.
+
+6.3) From the R/RStudio console, without cloning the SARI GitHub repository:
+Warning: This will downloaded the SARI repository each time into a temporary folder.
+shiny::runGitHub("sari", "alvarosantamariagomez", launch.browser = TRUE)
+
+6.4) From a terminal (Windows, MacOS, Linux/WSL), after cloning the SARI GitHub repository:
+Rscript -e 'shiny::runApp("/path/to/sari", port = 3838, launch.browser = TRUE)'
+
+On WSL, the browser may not open automatically: open http://localhost:3838 in your Windows browser.
+
+6.5) From a Unix-like terminal using the sari.sh shell script, located in the scripts/ folder of the SARI GitHub repository:
+sari.sh <options>
+
+This script can also start a local SARI session with Docker or a remote SARI session on shinyapps.io, without installing SARI or R. Type "/path/to/sari/scripts/sari.sh -h" on a Unix-like terminal to see all the options.
 
 
 
 For any comments or questions, please open a GitHub issue at  
 https://github.com/alvarosantamariagomez/sari
 
-
-
-Alvaro Santamaria  
-alvaro.santamaria at get.omp.eu
+Alvaro Santamaria
