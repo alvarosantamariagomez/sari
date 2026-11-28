@@ -16,7 +16,8 @@
  AB01  A    5 P 16:072:65205 21:311:00000 P - unknown
  AB01  A    6 P 21:311:00000 25:047:00000 P - unknown
  AB01  A    7 P 25:047:00000 25:210:84291 P - EQ M8.8 - 2025 Kamchatka Peninsula, Russia Earthquake 
- AB01  A    8 P 25:210:84291 00:000:00000 P -
+ AB01  A    8 P 25:210:84291 26:222:79260 P - antenna change
+ AB01  A    9 P 26:222:79260 00:000:00000 P -
  AB01  A    1 P 00:000:00000 13:242:59103 V - EQ M7.0 - 101 km SW of Atka, Alaska
  AB01  A    2 P 13:242:59103 00:000:00000 V -
 *
@@ -260,7 +261,8 @@
  AIRA  A    6 P 16:106:59106 19:008:45571 P - EQ M6.3 - 16 km SSE of Nishinoomote, Japan
  AIRA  A    7 P 19:008:45571 24:221:27775 P - EQ M7.1 - Hyuganada Sea, Japan
  AIRA  A    8 P 24:221:27775 25:013:44372 P - EQ M6.8 - 12 km ESE of Miyazaki, Japan
- AIRA  A    9 P 25:013:44372 00:000:00000 P -
+ AIRA  A    9 P 25:013:44372 26:209:26834 P - EQ M6.8 - The 2026 Kumamoto Region, Japan 
+ AIRA  A   10 P 26:209:26834 00:000:00000 P -
  AIRA  A    1 P 00:000:00000 99:297:00000 V - non-linearity
  AIRA  A    2 P 99:297:00000 03:050:32640 V - antenna change
  AIRA  A    3 P 03:050:32640 11:070:20783 V - EQ M9.1 - 2011 Great Tohoku Earthquake, Japan
@@ -344,10 +346,11 @@
 *
  ALRT  A    1 P 00:000:00000 10:238:00000 P - non-linearity
  ALRT  A    2 P 10:238:00000 14:253:00000 P - non-linearity
- ALRT  A    3 P 14:253:00000 00:000:00000 P - non-linearity
+ ALRT  A    3 P 14:253:00000 26:225:62100 P - receiver change
+ ALRT  A    4 P 26:225:62100 00:000:00000 P -
  ALRT  A    1 P 00:000:00000 10:238:00000 V - non-linearity
  ALRT  A    2 P 10:238:00000 14:253:00000 V - non-linearity
- ALRT  A    3 P 14:253:00000 00:000:00000 V - non-linearity
+ ALRT  A    3 P 14:253:00000 00:000:00000 V -
 *
  AMBL  A    1 P 00:000:00000 00:000:00000 P - 
  AMBL  A    1 P 00:000:00000 00:000:00000 V - 
@@ -4531,8 +4534,9 @@
  MIZU  A   19 P 26:135:40921 00:000:00000 P -
  MIZU  A    1 P 00:000:00000 08:165:85425 V - EQ M6.9 - 24 km WSW of Mizusawa, Japan
  MIZU  A    2 P 08:165:85425 11:070:20783 V - EQ M9.1 - 2011 Great Tohoku Earthquake, Japan
- MIZU  A    3 P 11:070:20783 15:132:76379 V - EQ M6.8 - 32 km SE of ?funato, Japan
- MIZU  A    4 P 15:132:76379 00:000:00000 V - 
+ MIZU  A    3 P 11:070:20783 15:132:76379 V - EQ M6.8 - 32 km SE of Ofunato, Japan
+ MIZU  A    4 P 15:132:76379 26:110:28378 V - EQ M7.4 - 102 km ENE of Miyako, Japan 
+ MIZU  A    5 P 26:110:28378 00:000:00000 V - 
 *
  MKEA  A    1 P 00:000:00000 06:288:61669 P - EQ M6.7 - 14 km SW of Puako, Hawaii
  MKEA  A    2 P 06:288:61669 15:023:00000 P - antenna change
@@ -6033,7 +6037,8 @@
  PTLD  A    4 P 17:177:00000 17:264:00000 P - unknown
  PTLD  A    5 P 17:264:00000 17:355:00000 P - unknown
  PTLD  A    6 P 17:355:00000 18:117:00000 P - unknown
- PTLD  A    7 P 18:117:00000 00:000:00000 P - 
+ PTLD  A    7 P 18:117:00000 23:117:14640 P - antenna change
+ PTLD  A    8 P 23:117:14640 00:000:00000 P - 
  PTLD  A    1 P 00:000:00000 00:000:00000 V - 
 *
  PTRB  A    1 P 00:000:00000 03:003:00000 P - unknown
@@ -7693,10 +7698,11 @@
 *
  TUKT  A    1 P 00:000:00000 11:330:00000 P - unknown
  TUKT  A    2 P 11:330:00000 13:001:00000 P - non-linearity
- TUKT  A    3 P 13:001:00000 25:119:00000 P - unknown
+ TUKT  A    3 P 13:001:00000 25:119:00000 P - non-linearity
  TUKT  A    4 P 25:119:00000 00:000:00000 P -
  TUKT  A    1 P 00:000:00000 13:001:00000 V - non-linearity
- TUKT  A    2 P 13:001:00000 00:000:00000 V - 
+ TUKT  A    2 P 13:001:00000 25:119:00000 V - non-linearity
+ TUKT  A    3 P 25:119:00000 00:000:00000 V - 
 *
  TURO  A    1 P 00:000:00000 00:000:00000 P - 
  TURO  A    1 P 00:000:00000 00:000:00000 V - 
@@ -8091,7 +8097,8 @@
 *
  VESL  A    1 P 00:000:00000 03:006:00000 P - non-linearity
  VESL  A    2 P 03:006:00000 06:197:00000 P - non-linearity
- VESL  A    3 P 06:197:00000 00:000:00000 P - 
+ VESL  A    3 P 06:197:00000 26:103:00000 P - unknown
+ VESL  A    4 P 26:103:00000 00:000:00000 P - 
  VESL  A    1 P 00:000:00000 03:006:00000 V - non-linearity
  VESL  A    2 P 03:006:00000 06:197:00000 V - non-linearity
  VESL  A    3 P 06:197:00000 00:000:00000 V - 

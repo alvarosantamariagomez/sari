@@ -1,6 +1,47 @@
 # **SARI changelog**
 
 
+# diciembre 2026 [2026.12]
+
+### Fixed
+- avoiding removing the fitted noise model when changing the noise separation option
+- correcting a bug with the MIDAS estimates when changing the coordinate tab
+- correcting the scale factor of the secondary series from the EPOS server
+- fixing a bug with the different UGA PBO series format
+- correcting a bug with the sampling of the secondary series
+- correcting a bug with the usage of the scroll bar of the left panel
+- fixing a bug when plotting together a 3D and a 1D series on the overview plot
+
+### Changed
+- updating the predicted computing times of the noise analysis
+- exploding the list of harmonics of the sinusoidal fit
+- allowing correcting the secondary series before or after correcting the plate or gia models
+- setting the names of the station.info and custom files after a session reset
+- plotting the fitted model also during series gaps
+- adding minor ticks to all the series plots
+- adding the vertical lines of the metadata changes to the overview plot
+- improving the a priori values of the exponential/logarithmic decays
+- improving the export of the estimated LS values as a priori state for the KF fit
+- adding a placeholder when several remote products are available
+- avoiding removing the KF fit when plotting a secondary series
+- optimizing the processing time of the KF fit
+- optimizing the processing time of the wavelet
+- improving the checks of the file format when reading a sitelog file
+- improving the averaging of the primary and secondary series
+- optimizing the interpolation of the 3D velocity fields of GIA models
+- increasing the text size on the main panel
+- breaking the polygon of the error bars when there is a data gap
+- updating the URL of the RENAG server
+- improving the messages on the screen when the downloading of the remote series fails
+
+### Added
+- adding a message on screen in case of error or session disconnect
+- adding an checkbox to the verification option of the left panel to quickly remove offsets that are not significant
+- enabling the usage on mobile devices
+- adding the horizontal trends of the ICE-6G-VM5a GIA model
+- adding a popup with a larger interactive location map
+
+
 # noviembre 2026 [2026.11]
 
 ### Fixed

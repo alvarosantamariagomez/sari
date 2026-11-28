@@ -5,7 +5,7 @@ header-includes:
    - \usepackage{color}
    - \usepackage{courier}
    - \linespread{1.25}
-title: 'SARI documentation - version noviembre 2026'
+title: 'SARI documentation - version diciembre 2026'
 author: 'Alvaro Santamaría'
 ---
 
@@ -67,7 +67,7 @@ The history of changes and corrections is available in the [changelog file](http
 
 <br>
 
-Current SARI version: *noviembre 2026*  --  "No, Doctor. I simply maintain that computers are more efficient than human beings, not better."
+Current SARI version: *diciembre 2026*  --  "How did the machines really know what Tasty Wheat tasted like, huh?"
 
 -----------------
 

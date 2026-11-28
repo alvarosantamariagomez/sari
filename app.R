@@ -453,7 +453,7 @@ sariProcess$active <- 0
 sariProcess$id <- paste0(Sys.getpid(), "@", Sys.info()[["nodename"]])
 
 # version ####
-version <- "SARI noviembre 2026"
+version <- "SARI diciembre 2026"
 
 # remote servers list
 servers <- list("", "RENAG", "FORMATERRE", "SONEL", "IGS", "EUREF", "EPOS", "NGL", "JPL", "EARTHSCOPE", "SIRGAS", "DORIS", "EOSTLS", "PSMSL")
