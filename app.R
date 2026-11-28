@@ -8807,7 +8807,7 @@ server <- function(input,output,session) {
         file$primary$name <- url_info[3]
         info$format <- url_info[4]
         url$logfile <- url_info[5]
-        showNotification(paste0("Downloading series file ",file$primary$name," from ",toupper(input$server1),"."), action = NULL, duration = 30, closeButton = T, id = "parsing_url1", type = "warning", session = getDefaultReactiveDomain())
+        showNotification(paste0("Downloading series file ",file$primary$name," from ",toupper(input$server1),"."), action = NULL, duration = NULL, closeButton = T, id = "parsing_url1", type = "warning", session = getDefaultReactiveDomain())
         if (verbosity > 0) cat(file = stderr(), mySession, "Downloading series from", toupper(input$server1), "&", toupper(input$product1), "\n")
         file$primary$datapath <- paste0("www/tempFiles/",file$primary$name)
         if (url$server == "EUREF") {
@@ -8834,6 +8834,7 @@ server <- function(input,output,session) {
           down <- 1
         }
         if (isTruthy(down) && down == 0) {
+          removeNotification("parsing_url1")
           shinyjs::delay(1500, {
             if (verbosity > 1) cat(file = stderr(), mySession, "Primary series downloaded in", file$primary$datapath, "\n")
             if (verbosity > 1) cat(file = stderr(), mySession, "From: observe remote series (primary)\n")
@@ -18383,14 +18384,16 @@ server <- function(input,output,session) {
     # download series using curl or wget
     if (isTruthy(Sys.which("curl"))) {
       method <- "curl"
+      extra <- "--connect-timeout 10"
     } else if (isTruthy(Sys.which("wget"))) {
       method <- "wget"
+      extra <- "--connect-timeout=10 --tries=1"
     } else {
       showNotification("Neither curl nor wget are available on the system.", action = NULL, duration = 10, closeButton = T, id = "no_cmd", type = "error", session = getDefaultReactiveDomain())
       return(1)
     }
-    down <- suppressWarnings(try(download.file(remote, destfile = local, method = method, quiet = T, mode = "w", cacheOK = T), silent = T))
     # down <- suppressWarnings(try(download.file(remote, destfile = local, method = method, quiet = F, mode = "w", cacheOK = T, extra = list("--ssl-no-revoke")), silent = T))
+    down <- suppressWarnings(try(download.file(remote, destfile = local, method = method, quiet = T, mode = "w", cacheOK = T, extra = extra), silent = T))
     return(down)
   }
   #
