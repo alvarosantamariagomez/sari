@@ -543,6 +543,8 @@ sariUI <- fluidPage(theme = shinytheme("spacelab"), lang = "en",
                       .UIoption {color: #F5C710; font-weight: bold;}
                       .warning {color: #DF536B; font-weight: bold;}
                       .popover {min-width: 21%; color: #ffffff; background-color: #474949; font-size: medium; position: absolute; z-index: 9999;}
+                      #myMap .leaflet-control-attribution {font-size: 7px; line-height: 1.2; padding: 0 3px; background: rgba(255,255,255,0.5); color: #777;}
+                      #myMap .leaflet-control-attribution a {color: #777;}
                       .arrow { border-left-color: #8447cf; }
                       .navbar-nav { width: 98%;}
                       .navbar-nav li:nth-child(9) { float: right }
@@ -887,7 +889,7 @@ sariUI <- fluidPage(theme = shinytheme("spacelab"), lang = "en",
                                                                                            color = getOption("spinner.color", default = "#0080ff"),
                                                                                            size = getOption("spinner.size", default = 2),
                                                                                            color.background = getOption("spinner.color.background", default = "#ffffff"),
-                                                                                           hide.ui = F, proxy.height = if (grepl("height:\\s*\\d", "plot1")) NULL else "175px"
+                                                                                           hide.ui = T, proxy.height = "175px"
                                                                                          )
                                                                                      )
                                                                               )
@@ -9114,7 +9116,6 @@ server <- function(input,output,session) {
         lon <- inputs$station_lon
         lon <- ifelse(lon > 180, lon - 360, lon)
         lon <- ifelse(lon < -180, lon + 360, lon)
-        # line 9008
         if (requireNamespace("sf", quietly = T) && file.exists("www/PB2002_plates.json")) {
           plates <- sf::st_read("www/PB2002_plates.json", quiet = T)
           map <- leaflet(plates, options = leafletOptions(dragging = F, zoomControl = F, doubleClickZoom = F, scrollWheelZoom = "center", minZoom = 1)) %>%
@@ -9155,16 +9156,16 @@ server <- function(input,output,session) {
           lon2 <- ifelse(lon2 < -180, lon2 + 360, lon2)
           map <- addMarkers(map = map, icon = list(iconUrl = "www/GNSS_marker.png", iconSize = c(25,25)), lng = lon2, lat = lat2, label = isolate(file$id2))
         }
+        map <- htmlwidgets::onRender(map, "function(el, x) { this.attributionControl.setPrefix(false); }")
         output$myMap <- renderLeaflet(map)
         output$map <- renderUI({
           runjs("var h1 = document.getElementById('information1').offsetHeight;
                 var h2 = document.getElementById('showmap').offsetHeight;
                 var h = h1 + h2 + h2;
                 Shiny.onInputChange('hmap', h);")
-          height <- paste0(ifelse(isTruthy(input$hmap),input$hmap,0),"px")
+          height <- paste0(ifelse(isTruthy(input$hmap),input$hmap,175),"px")
           suppressWarnings(leafletOutput(outputId = "myMap", width = "100%", height = height))
         })
-        shinyjs::delay(5000, {runjs("document.getElementsByClassName('leaflet-control-attribution')[0].style.visibility = 'hidden';")})
       }
     } else {
       output$map <- renderUI({ NULL })
