@@ -17622,19 +17622,19 @@ server <- function(input,output,session) {
     } else if (server == "RENAG") {
       format <- 2
       if (product == "UGA") {
-        url <- "ftp://webrenag.unice.fr/products/POS/gamitUGA/"
+        url <- "https://renag.resif.fr/pub5/products/POS/gamitUGA/"
         pattern <- "_raw.pos_UGA_ITRF14.pos"
         if (isTruthy(station)) {
           name <- paste0(toupper(station),pattern)
           filepath <- paste0(url,name)
-          url_log <- "ftp://webrenag.unice.fr/sitelogs/"
+          url_log <- "https://renag.resif.fr/pub5/sitelogs/"
           logfile <- paste0(url_log,toupper(station),"00FRA.log")
         } else {
           withProgress(message = 'Loading the list of stations.',
                        detail = "", value = 1, {
-                         dir_contents <- try(getURL(url, ftp.use.epsv = FALSE, ftplistonly = TRUE, crlf = TRUE), silent = T)
+                         dir_contents <- try(httr::GET(url), silent = T)
                          if (isTruthy(dir_contents) && !inherits(dir_contents,"try-error")) {
-                           stations_available <- sort(sapply(strsplit(grep(pattern, strsplit(dir_contents, "\r*\n")[[1]], perl = F, value = T, fixed = T), split = pattern, fixed = T), "[[", 1))
+                           stations_available <- strtrim(regmatches(rawToChar(dir_contents$content), gregexpr("[A-Za-z0-9]{4}_raw\\.pos_UGA_ITRF14\\.pos", rawToChar(dir_contents$content)))[[1]], 4)
                            if (series == 1) {
                              updateSelectizeInput(session, inputId = "station1", choices = stations_available, selected = "", options = list(placeholder = "Available stations", onInitialize = I('function() { this.setValue(""); }')), server = T)
                            } else if (series == 2) {
