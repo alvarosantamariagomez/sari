@@ -507,6 +507,19 @@ sariUI <- fluidPage(theme = shinytheme("spacelab"), lang = "en",
                    });"
                 ),
                 
+                # opening a bigger location map
+                tags$script("
+                  $(document).on('click', '#myMap', function() {
+                      Shiny.setInputValue('bigMap', true, {priority: 'event'});
+                   });
+                  $(document).on('shown.bs.modal', '.bigmap-modal', function() { window.dispatchEvent(new Event('resize')); });
+                "),
+                tags$style(HTML("
+                  #myMap.leaflet-container { cursor: zoom-in; }
+                  .bigmap-modal .modal-dialog { width: 70vw; max-width: none; margin: 15vh auto 0 auto; }
+                  .bigmap-modal .modal-body { padding: 0; }
+                ")),
+                
                 # catching server errors
                 tags$script(HTML("
                     (function() {
@@ -9158,6 +9171,10 @@ server <- function(input,output,session) {
         }
         map <- htmlwidgets::onRender(map, "function(el, x) { this.attributionControl.setPrefix(false); }")
         output$myMap <- renderLeaflet(map)
+        # map popup
+        bigMap <- map
+        bigMap$x$options <- modifyList(bigMap$x$options, list(dragging = T, zoomControl = T, doubleClickZoom = T, scrollWheelZoom = T))
+        output$myMapBig <- renderLeaflet(bigMap)
         output$map <- renderUI({
           runjs("var h1 = document.getElementById('information1').offsetHeight;
                 var h2 = document.getElementById('showmap').offsetHeight;
@@ -9171,6 +9188,14 @@ server <- function(input,output,session) {
       output$map <- renderUI({ NULL })
     }
   }, priority = 3)
+  observeEvent(input$bigMap, {
+    req(input$showmap)
+    if (verbosity > 0) cat(file = stderr(), mySession, "Enlarged location map", "\n")
+    showModal(tagAppendAttributes(modalDialog(
+      leafletOutput(outputId = "myMapBig", width = "100%", height = "70vh"),
+      title = NULL, footer = NULL, size = "m", easyClose = T, fade = F
+    ), class = "bigmap-modal"))
+  })
   observeEvent(c(input$neuenu, input$tunits, input$sunits, allCoordinates()), {
     req(db1[[info$db1]], input$euler)
     removeNotification("unknown_units")
